@@ -20,6 +20,19 @@
 #navbar .nav-link { font-size: .95rem; }
 #navbar .animated-icon span { height: 2px; }
 
+/* 覆盖 bootstrap .navbar-dark 的白字，保证浅色模式下顶栏文字可读 */
+#navbar .navbar-brand,
+#navbar .navbar-brand:hover,
+#navbar .navbar-brand:focus,
+#navbar .nav-item .nav-link,
+#navbar .nav-item .nav-link:hover,
+#navbar .nav-item .nav-link:focus {
+  color: var(--text-color);
+}
+#navbar .navbar-toggler .animated-icon span {
+  background-color: var(--text-color);
+}
+
 /* ---------- 页头：去掉大头图，只留标题 ---------- */
 .header-inner { height: auto !important; max-height: none !important; }
 #banner { height: auto; background: none !important; overflow: visible; }
