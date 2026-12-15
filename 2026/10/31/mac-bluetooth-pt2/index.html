@@ -1,0 +1,719 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="Part 2: after three stable days the lag returned. Unfiltered bluetoothd logs caught the system HID lag alarm, 120 ms stalls repeating every 300 ms, a hard-coded Logitech whitelist in macOS, and noise-">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Debugging a Full-Bluetooth Mac Workstation (Pt.2)">
+<meta property="og:url" content="https://zihan-huang.github.io/2026/10/31/mac-bluetooth-pt2/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="Part 2: after three stable days the lag returned. Unfiltered bluetoothd logs caught the system HID lag alarm, 120 ms stalls repeating every 300 ms, a hard-coded Logitech whitelist in macOS, and noise-">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-10-31T09:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:18:35.551Z">
+<meta property="article:author" content="Zihan Huang">
+<meta property="article:tag" content="Bluetooth">
+<meta property="article:tag" content="Troubleshooting">
+<meta property="article:tag" content="macOS">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>Debugging a Full-Bluetooth Mac Workstation (Pt.2) - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                
+                <span>Home</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>Archives</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>About</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/zh/2026/10/31/mac-bluetooth-pt2/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Debugging a Full-Bluetooth Mac Workstation (Pt.2)</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-10-31 17:30" pubdate>
+          October 31, 2026 pm
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.8k words
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          12 mins
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Debugging a Full-Bluetooth Mac Workstation (Pt.2)</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+  <p class="translation-note">Translated from Chinese by Claude. <a href="/zh/2026/10/31/mac-bluetooth-pt2/" hreflang="zh-CN">Read the original (中文原文)</a></p>
+
+                <h2 id="Abstract"><a href="#Abstract" class="headerlink" title="Abstract"></a>Abstract</h2><blockquote>
+<p>After <a href="/2026/10/29/mac-bluetooth/">the previous post (Pt.1)</a> turned off AirDrop’s background scanning and the FreeClip 2’s dual-device connection, this full-Bluetooth desk ran steadily for three days. Then, on the afternoon of 31 October, with the headset on a single connection, the mouse and keyboard began to lag again without any warning.</p>
+<p>This time I loosened the filters and captured the raw logs at the scene. First comes a correction to the previous post’s “dual-antenna diversity”. Then come the system’s own <code>HID lag issue</code> alarm, microsecond timestamps showing the mouse stalling for 120 ms roughly every 300 ms, and, as a bonus find, a hard-coded allowlist for Logitech inside macOS. As for why the lag is triggered at random, after all this digging there is still no single answer that explains everything.</p>
+</blockquote>
+<hr>
+<h2 id="0-First-a-correction-to-Pt-1"><a href="#0-First-a-correction-to-Pt-1" class="headerlink" title="0. First, a correction to Pt.1"></a>0. First, a correction to Pt.1</h2><p><strong>— Third-party headsets have a <code>BeamformingReport</code> too</strong></p>
+<p>In section 6.4 of Pt.1 I wrote: “On the third-party headset side, I saw no equivalent diversity &#x2F; TxBF switch this time. (Why won’t you let them use it, aaargh”</p>
+<p>That was wrong, so let me correct it first.</p>
+<p>The only reason I had not seen dual-antenna reports in the Huawei and Samsung logs was that my <code>grep</code> pattern at the time was just <code>Rejecting|Override|LinkQualityReport</code>. While capturing on the afternoon of 31 October, I added <code>timeout</code> to the filter. It happened to match the <code>Sync Timeout</code> field at the end of <code>BeamformingReport</code>, and so pulled out the reports for the Huawei FreeClip 2 (<code>Handle = 13</code>) that come right after each <code>A2DP LinkQualityReport</code> line:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:47.396 bluetoothd: [com.apple.bluetooth:Server.Audio] A2DP LinkQualityReport: Handle = 13 ReTx = 24.2% ( 22 / 91), NAK = 0, NoSync = 22, TxPwr = 8 dBm, RSSI = -50 ... for 73 ch, 2EDR pkts = 91 ... rate = 192 kbps<br>16:26:47.396 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 0, 91, 0&#125;; Total tx packets = 91, Total retx packets = 22; Total ePA packets = 0 ... Sync Timeout = 14; RSSI&#123;Ant0, Ant1&#125; = &#123; -59, -49&#125;; &#123;ePA, Beamforming, ePA+Beamforming&#125; Usage = &#123; 0.0%, 0.0%, 0.0%&#125;<br>16:26:49.397 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 80, 14, 0&#125;; Total tx packets = 94, Total retx packets = 21; Total ePA packets = 21 ... Sync Timeout = 18; RSSI&#123;Ant0, Ant1&#125; = &#123; -50, -51&#125;; &#123;ePA, Beamforming, ePA+Beamforming&#125; Usage = &#123;22.3%, 0.0%, 0.0%&#125;<br></code></pre></td></tr></table></figure>
+
+<p>When playing music through a third-party headset, this MacBook Air also switches between its two antennas, Ant0 and Ant1, for diversity. It also calls on the ePA (external power amplifier) when retransmitting, with Usage rising to 22.3% in step with the retransmission rate. Only the Beamforming count stays at 0 throughout.</p>
+<p>So the audio privileges that really are exclusive to Apple’s AirPods Pro 2 are the ones captured in Pt.1, the private <code>0x80ff</code> AAC-ELD (huge aggregated packets every 30 ms) and Dynamic Latency (the <code>fKeyboardOn</code> engine), not dual-antenna diversity itself.</p>
+<hr>
+<h2 id="1-Ambushed-three-days-later-the-official-HID-lag-alarm-and-120-ms-stalls-live"><a href="#1-Ambushed-three-days-later-the-official-HID-lag-alarm-and-120-ms-stalls-live" class="headerlink" title="1. Ambushed three days later: the official HID lag alarm and 120 ms stalls, live"></a>1. Ambushed three days later: the official HID lag alarm and 120 ms stalls, live</h2><p><strong>— My hand hadn’t stopped; the host stopped polling for 120 ms</strong></p>
+<p>Back to the main topic. After turning off the FreeClip 2’s dual-device connection, I had no lag for three days. But at 16:26 on 31 October, the mouse and keyboard suddenly began lagging together.</p>
+<p>Looking back through the previous 2 minutes of logs, the first thing to jump out was two system-level alarms I had never seen before:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:48.661 bluetoothd: [com.apple.bluetooth:Server.Core] HID Latency Statistics events indicated HID lag issue is detected on connection handle 0x0040, vid = 2821 (0x0b05), pid = 7207 (0x1c27)<br>16:26:53.221 bluetoothd: [com.apple.bluetooth:Server.Core] HID Latency Statistics events indicated HID lag issue is detected on connection handle 0x0058, vid = 93 (0x005d), pid = 18274 (0x4762)<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li>handle <code>0x0040</code> (vid &#x3D; <code>0x0b05</code>, pid &#x3D; <code>0x1c27</code>): the ASUS ROG Azoth X keyboard.</li>
+<li>handle <code>0x0058</code> (vid &#x3D; <code>0x005d</code>, pid &#x3D; <code>0x4762</code>): the MCHOSE M7 Pro mouse (<code>0x005d</code> is Realtek’s VID).</li>
+</ul>
+<p>It was not just me feeling the lag. The latency statistics module inside <code>bluetoothd</code> had itself concluded that both HID devices had a latency fault. At that point the headset’s available hopping channels were <code>for 73 ch</code> (almost all of them) and its retransmission rate was 5.9% to 24.2%, so this time the lag did not need AFH to shrink to 20 channels before it could occur.</p>
+<h3 id="1-1-Removing-the-filter-to-see-how-the-mouse-turned-into-a-slideshow"><a href="#1-1-Removing-the-filter-to-see-how-the-mouse-turned-into-a-slideshow" class="headerlink" title="1.1 Removing the filter to see how the mouse turned into a slideshow"></a>1.1 Removing the filter to see how the mouse turned into a slideshow</h3><p>To see what was happening underneath during that second of lag, I dropped the <code>grep</code> that had kept only the reports and exported the raw timestamps of every GATT coordinate report from the MCHOSE mouse (UUID <code>38278164-1781-01C7-E3EF-B36FBA726D5D</code>) for the two seconds from 16:31:59 to 16:32:01:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs plaintext"># Normal phase: one coordinate packet arrives evenly about every 7.5 ms<br>16:32:00.040275 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.048493 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.055277 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.063559 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.070407 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.078689 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.085302 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br><br># [Black hole 1] 00.085 -&gt; 00.205: no mouse packets at all for a full 120 ms!<br># At the moment of recovery, backlogged packets burst out in pairs within the same millisecond:<br>16:32:00.205421 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.205648 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.213346 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.213435 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br></code></pre></td></tr></table></figure>
+
+<p>Within the single second of 16:32:00, exactly the same 120 ms black hole appeared three times in a row:</p>
+<ul>
+<li><code>16:32:00.085</code> → <code>16:32:00.205</code> (120 ms stall)</li>
+<li><code>16:32:00.400</code> → <code>16:32:00.520</code> (315 ms after the previous one began, another 120 ms stall)</li>
+<li><code>16:32:00.708</code> → <code>16:32:00.828</code> (308 ms after the previous one began, a third 120 ms stall, triggering the HID lag issue alarm at <code>00.804</code>)</li>
+</ul>
+<p>The key evidence lies in the millisecond of each recovery (<code>.205</code>, <code>.520</code>, <code>.828</code>). For the next 6 to 8 consecutive cycles, 2 mouse packets arrived at every millisecond timestamp (for example <code>.205421</code> and <code>.205648</code>).</p>
+<p>In BLE, the peripheral (the mouse) cannot send packets on its own initiative. It has to wait for the central (the Mac) to poll it at each connection event before replying. If the peripheral has a backlog in its buffer, it sets the MD (More Data) bit in the packet header to 1 and sends 2 packets in one connection event. This shows that during those 120 ms my hand was moving all along and the mouse sensor kept pushing data into its FIFO. It was purely the Mac’s Bluetooth chip that had completely stopped polling the BLE peripherals for 120 ms, or 16 consecutive 7.5 ms cycles.</p>
+<p>Three freezes a second, 0.12 seconds each, followed by all the backlogged coordinates being spat out at once: what the eye sees is a cursor that skips and teleports like a slideshow.</p>
+<hr>
+<h2 id="2-An-unexpected-find-the-“Logitech-allowlist”-in-Apple’s-code"><a href="#2-An-unexpected-find-the-“Logitech-allowlist”-in-Apple’s-code" class="headerlink" title="2. An unexpected find: the “Logitech allowlist” in Apple’s code"></a>2. An unexpected find: the “Logitech allowlist” in Apple’s code</h2><p><strong>— Not Apple, not Logitech, so not approved</strong></p>
+<p>In Pt.1, because I only grepped for <code>Rejecting|Override</code>, we saw just the last three lines of the ASUS keyboard being rejected every 5.025 seconds.</p>
+<p>This time, in the unfiltered log at 16:32:00.078, the complete decision logic in the lines before the rejection was fully exposed:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:32:00.078824 bluetoothd: [com.apple.bluetooth:Server.LE] Checking if device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD is Apple MID type 22<br>16:32:00.078829 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is appearanceValue(0x3c1)<br>16:32:00.078831 bluetoothd: [com.apple.bluetooth:Server.LE] DIS for device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD<br>16:32:00.078834 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is VID(0xb05) / PID(0x1c27)<br>16:32:00.078835 bluetoothd: [com.apple.bluetooth:Server.HID] macLeDeviceConnectionParameterOverrideByPeer: don&#x27;t allow LE Connection(default) Parameter Override by Peer, appearanceValue(0x3c1)<br>16:32:00.078837 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] The min requested is lower that the desired min: 6 &lt; 15.000000<br>16:32:00.078848 bluetoothd: [com.apple.bluetooth:Server.LE] Checking if device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD is Logitech Device<br>16:32:00.078857 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] Rejecting following parameters: min=6, max=6, lat=30, mul=200, cel=4, preferredLowLatencyInterval=0<br></code></pre></td></tr></table></figure>
+
+<p>This log lays out plainly how <code>bluetoothd</code> approves connection intervals for BLE keyboards:</p>
+<ul>
+<li><code>The min requested is lower that the desired min: 6 &lt; 15.000000</code>: the threshold macOS sets for ordinary Bluetooth keyboards (<code>0x3c1</code>) is a minimum interval of 15 (15 × 1.25 ms &#x3D; 18.75 ms, about 53 Hz), whereas the ROG Azoth X asks for 6 (7.5 ms, 133 Hz). The log really does say <code>lower that</code>, not <code>than</code>.</li>
+<li><code>Checking if device ... is Apple MID type 22</code>: first check whether it is one of Apple’s own devices. It is not.</li>
+<li><code>Checking if device ... is Logitech Device</code>: then check whether it is a Logitech device. It is not that either (ASUS is <code>0x0b05</code>).</li>
+</ul>
+<p>Neither Apple nor Logitech, so it ends in <code>Rejecting following parameters: min=6, max=6</code>.</p>
+<div class="note note-info">
+            <p>So Apple has hard-coded an allowlist for Logitech in <code>bluetoothd</code>. No wonder Logitech’s office keyboards and mice, which also use BLE, rarely fall into the rejected-parameters loop on a Mac, while third-party custom and gaming keyboards outside the allowlist, if their firmware has no proper back-off logic, will run into the same wall every 5 seconds like this Azoth X. One caveat: this log did not capture a real Logitech device being let through. “It would be let through” is inferred from the check itself, not measured in a controlled experiment.</p>
+          </div>
+
+<hr>
+<h2 id="3-Background-scans-that-can’t-be-turned-off-and-idle-devices-in-the-pairing-list"><a href="#3-Background-scans-that-can’t-be-turned-off-and-idle-devices-in-the-pairing-list" class="headerlink" title="3. Background scans that can’t be turned off, and idle devices in the pairing list"></a>3. Background scans that can’t be turned off, and idle devices in the pairing list</h2><p><strong>— Still scanning with location off, and <code>killall sharingd</code> comes back to life in 50 ms</strong></p>
+<p>Why did the black holes at 16:32:00 come roughly every 300 ms? When the lag began, about 2 seconds before the two HID lag alarms at 16:26:48, the log at 16:26:46 happens to contain a state change in a 30&#x2F;300 ms background BLE scan (30 ms of scanning every 300 ms):</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:46.599 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] addScanFilterByUUID uuidFilterOptions.rssiThreshold -87<br>16:26:46.603 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] addScanFilterByUUID uuidFilterOptions.rssiThreshold -87<br>16:26:46.607 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] ScanParams: [com.apple.bluetoothd-central-163-1] AP:0 AD:0(30/300) ... | [com.apple.locationd-central-147-10] AP:0 AD:0(30/300) ... | [CBDaemon-0xD753000C] AP:0 AD:0(30/300)<br>16:26:46.607 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Starting passive scan (300.00ms/30.00ms) with duplicate filter enabled<br>16:26:46.619 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Scan state change: Starting(2) --&gt; Scanning(3)<br>16:26:46.709 bluetoothd: (WPDaemon) [com.apple.bluetooth:WirelessProximity] clear dup filter cache for process sharingd (502) with scan request of type 16<br></code></pre></td></tr></table></figure>
+
+<p>The absurd part is that my master switch under System Settings → Privacy &amp; Security → Location Services had long been completely off, and Handoff and AirPlay were off as well. And yet:</p>
+<ul>
+<li><code>locationd</code> (the location services daemon, PID 147) ignored the master switch in System Settings and still had a 30&#x2F;300 ms Bluetooth scan registered in <code>bluetoothd</code>.</li>
+<li><code>sharingd</code> (PID 502) was still sending type 16 proximity scan requests through WPDaemon. I tried running <code>killall sharingd</code> in the terminal. Judging from the log at 16:45:36, the scan state machine went from <code>Stopping(4)</code> → <code>Idle(1)</code> and paused for only 50 milliseconds before <code>launchd</code> brought up a new <code>sharingd</code> (PID 75374) and switched back to <code>Scanning(3)</code>. At one point it even had 4 scan agents attached, with <code>bluetoothd-central-163-1</code> entering <code>AD:1</code>, the mode that receives all duplicate advertising packets.</li>
+</ul>
+<p>The period matches; the duration does not. The scan window is stated as 30 ms, while the mouse stalls for 120 ms. So these background scans can explain why the rhythm is about 300 ms, but not why each black hole lasts 120 ms.</p>
+<h3 id="3-1-Brief-improvement-after-clearing-“Not-Connected”-devices-and-reconnecting"><a href="#3-1-Brief-improvement-after-clearing-“Not-Connected”-devices-and-reconnecting" class="headerlink" title="3.1 Brief improvement after clearing “Not Connected” devices and reconnecting"></a>3.1 Brief improvement after clearing “Not Connected” devices and reconnecting</h3><p>While isolating the problem I also noticed the following:</p>
+<ul>
+<li>While the lag was happening, merely pausing the music (without disconnecting the headset) made no difference: mouse and keyboard still lagged.</li>
+<li>When I disconnected the Huawei headset from Bluetooth, the mouse immediately stopped lagging, but the keyboard was still lagging at that point.</li>
+<li>I then deleted the whole pile of idle paired devices listed as “Not Connected” under System Settings → Bluetooth → My Devices. When I captured the log again a little later, at 17:01, the keyboard had stopped lagging too. Ten consecutive keystrokes were all 44 to 77 ms apart, and the HID lag issue was no longer triggered.</li>
+</ul>
+<p>Comparing the <code>time</code> values allocated by the lower layer to the keyboard (<code>Le [0x40]</code>) and mouse (<code>Le [0x58]</code>) during the lag (16:26 &#x2F; 16:45) and after recovery (17:01 with only mouse and keyboard, 17:07 with the headset reconnected and playing), there is a clear difference:</p>
+<table>
+<thead>
+<tr>
+<th align="left">State</th>
+<th align="left">Keyboard <code>Le [0x40]</code> time</th>
+<th align="left">Mouse at rest <code>Le [0x58]</code> time</th>
+<th align="left">HID lag alarms</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">16:26 &#x2F; 16:45 (headset connected, lagging)</td>
+<td align="left">10 to 13</td>
+<td align="left">20 to 27</td>
+<td align="left">Both mouse and keyboard</td>
+</tr>
+<tr>
+<td align="left">17:01 (headset disconnected, unconnected devices cleared)</td>
+<td align="left">19 to 20</td>
+<td align="left">40 to 41</td>
+<td align="left">0</td>
+</tr>
+<tr>
+<td align="left">17:07 (headset reconnected, playing at 230 kbps)</td>
+<td align="left">17 to 20</td>
+<td align="left">40 to 41</td>
+<td align="left">0</td>
+</tr>
+</tbody></table>
+<p>During the lag from 16:26 to 16:45, the <code>time</code> quota the controller gave the keyboard and mouse was cut almost in half, and pausing the music did not restore it. After deleting the unconnected devices and reconnecting the headset, for the 17 seconds from 17:07:44 to 17:08:01 the <code>time</code> values for keyboard and mouse held at 17 to 20 and 40 to 41 even with the headset playing at 230 kbps. The headset’s retransmission rate (ReTx) even fell to 5.6% to 9.9%, the lowest in four days.</p>
+<hr>
+<h2 id="4-The-two-second-jump-at-17-08-02-and-the-mystery-that-remains"><a href="#4-The-two-second-jump-at-17-08-02-and-the-mystery-that-remains" class="headerlink" title="4. The two-second jump at 17:08:02, and the mystery that remains"></a>4. The two-second jump at 17:08:02, and the mystery that remains</h2><p><strong>— The noise floor leaps from -95 dBm to -60 dBm, and coex jumps to 7</strong></p>
+<p>Had the story stopped at 17:08:01, I might have believed that clearing out the “Not Connected” zombie pairings had cured the problem for good.</p>
+<p>But just as I finished capturing those 20 seconds of logs from 17:07:44 to 17:08:03, I felt a hint of lag again in the mouse I was moving. Looking back at the last two seconds of that log (17:08:02 to 17:08:03), it had caught precisely the sudden change at the moment I felt it:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs plaintext"># Before 17:08:01: noise floor -95 dBm, coex 0, 70 hopping channels available, only 5.6% retransmission<br>17:08:01.611 A2DP LinkQualityReport: Handle = 14 ReTx =  5.6% ( 5 /  89) ... RSSI = -42, &#123;50,75,90&#125;th Noise = &#123; -95, -93, -91&#125; for 70 ch, 2EDR pkts = 77 ... rate = 230 kbps<br>17:08:01.775 Le [0x40]: time 20, coex 0, rssi -45, tx [S= 0:F= 0], rx [S= 0:F= 0]<br><br># 17:08:02 to 03: noise floor suddenly leaps to -60 dBm, coex jumps to 7, hopping channels fall from 70 to 28 in 2 seconds<br>17:08:02.347 Le [0x58]: time  0, coex 7, rssi -54, tx [S= 0:F= 0], rx [S= 80:F= 0]<br>17:08:02.612 A2DP LinkQualityReport: Handle = 14 ReTx = 13.8% (13 /  94) ... RSSI = -44, &#123;50,75,90&#125;th Noise = &#123; -74, -73, -63&#125; for 46 ch, 2EDR pkts = 87 ... rate = 230 kbps<br>17:08:02.777 Le [0x40]: time 18, coex 3, rssi -47, tx [S= 1:F= 1], rx [S= 0:F= 0]<br>17:08:03.347 Le [0x58]: time  6, coex 2, rssi -54, tx [S= 1:F= 0], rx [S= 62:F= 0]<br>17:08:03.611 A2DP LinkQualityReport: Handle = 14 ReTx = 10.2% (11 / 108) ... RSSI = -50, &#123;50,75,90&#125;th Noise = &#123; -80, -74, -60&#125; for 28 ch, 2EDR pkts = 104 ... rate = 230 kbps<br>17:08:03.777 Le [0x40]: time 17, coex 1, rssi -52, tx [S= 1:F= 1], rx [S= 6:F= 0]<br></code></pre></td></tr></table></figure>
+
+<p>In those two seconds, three things happened at once:</p>
+<ol>
+<li><code>&#123;50,75,90&#125;th Noise</code> (the ambient noise floor) rose from -95 dBm to <code>&#123; -74, -73, -63 &#125;</code> and <code>&#123; -80, -74, -60 &#125;</code>. In every log captured over the preceding days, the noise floor had been between -95 and -101 dBm. A floor of -60 dBm is already close to the signal strength of the mouse (-54 dBm) and keyboard (-52 dBm) themselves, and the keyboard promptly showed <code>tx [S= 1:F= 1]</code> (a failed transmission).</li>
+<li><code>coex</code> (the hardware coexistence preemption count of the combined Wi-Fi &#x2F; Bluetooth chip) jumped from 0 to <code>coex 7</code> (mouse) and <code>coex 3</code> (keyboard).</li>
+<li>Adaptive frequency hopping (AFH) went from 70 ch → 46 ch → 28 ch within 2 seconds, losing 42 channels.</li>
+</ol>
+<hr>
+<h2 id="Closing-let’s-leave-it-here"><a href="#Closing-let’s-leave-it-here" class="headerlink" title="Closing: let’s leave it here"></a>Closing: let’s leave it here</h2><p>Having got this far, I have decided to stop.</p>
+<p>Sorting the past two days of investigation into categories:</p>
+<p><strong>Settled for good.</strong> Turning off the Huawei headset’s dual-device connection and macOS’s Handoff &#x2F; AirPlay did fix the frequent breakdowns described in Pt.1 and gave me several days of smooth use. Along the way I also dug up the ASUS ROG keyboard’s 5.025-second infinite loop, the Logitech check in the <code>bluetoothd</code> logs, and the AirPods’ private-protocol treatment. Dual-antenna diversity is not exclusive to AirPods, and that sentence in Pt.1 is void.</p>
+<p><strong>Still without a perfect explanation.</strong> For lag like this afternoon’s, which appears at random after several days, the logs contain HID lag issue alarms, 120 ms polling black holes, a halved <code>time</code> quota, and the noise floor suddenly spiking to -60 dBm with <code>coex 7</code> at 17:08:02. The 30&#x2F;300 background scan fits the rhythm of about 300 ms but not the 120 ms length of the black holes. Deleting the unconnected devices brought a dozen or so seconds of improvement, which this jump in the noise floor then interrupted. I cannot find a single explanation solid enough to say what underlying condition puts the controller into that half-crippled scheduling state.</p>
+<p>Say only as much as the evidence supports. Where I cannot find a firm explanation, I will not force one. That’s it for now.</p>
+<p>I searched the whole web and found no answer either, though someone has already sent Apple an enquiry. It feels like a macOS scheduling problem.</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Troubleshooting/" class="category-chain-item">Troubleshooting</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/macOS/" class="print-no-link">#macOS</a>
+      
+        <a href="/tags/Bluetooth/" class="print-no-link">#Bluetooth</a>
+      
+        <a href="/tags/Troubleshooting/" class="print-no-link">#Troubleshooting</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Debugging a Full-Bluetooth Mac Workstation (Pt.2)</div>
+      <div>https://zihan-huang.github.io/2026/10/31/mac-bluetooth-pt2/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>October 31, 2026</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/10/29/mac-bluetooth/" title="Debugging a Full-Bluetooth Mac Workstation">
+                        <span class="hidden-mobile">Debugging a Full-Bluetooth Mac Workstation</span>
+                        <span class="visible-mobile">Next</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>

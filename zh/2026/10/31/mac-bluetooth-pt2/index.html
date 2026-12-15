@@ -1,0 +1,668 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="安稳三天后卡顿再次出现。无过滤日志里抓到了系统的 HID lag 报警、约每 300 ms 一次的 120 ms 断流、macOS 里的罗技检查项，以及突然窜到 -60 dBm 的底噪。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mac全蓝牙办公排障（Pt.2）">
+<meta property="og:url" content="https://zihan-huang.github.io/zh/2026/10/31/mac-bluetooth-pt2/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="安稳三天后卡顿再次出现。无过滤日志里抓到了系统的 HID lag 报警、约每 300 ms 一次的 120 ms 断流、macOS 里的罗技检查项，以及突然窜到 -60 dBm 的底噪。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-10-31T09:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:18:35.553Z">
+<meta property="article:author" content="Zihan Huang">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>Mac全蓝牙办公排障（Pt.2） - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/zh/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/zh/" target="_self">
+                
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/2026/10/31/mac-bluetooth-pt2/" lang="en" hreflang="en">English</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Mac全蓝牙办公排障（Pt.2）</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-10-31 17:30" pubdate>
+          2026年10月31日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          3.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          7 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Mac全蓝牙办公排障（Pt.2）</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+                <blockquote>
+<p><strong>English abstract — Debugging a Full-Bluetooth Mac Workstation (Part 2).</strong> Three stable days after part 1, keyboard and mouse lag returned without warning. Capturing unfiltered bluetoothd logs at the moment of failure surfaced the official HID lag alarm, microsecond-level stall patterns (120 ms dropouts every ~300 ms), a hard-coded Logitech whitelist in macOS, and transient noise-floor spikes. No single cause explains the randomness — and the post says so.</p>
+</blockquote>
+<h2 id="摘要"><a href="#摘要" class="headerlink" title="摘要"></a>摘要</h2><blockquote>
+<p><a href="/zh/2026/10/29/mac-bluetooth/">上一篇（Pt.1）</a>关掉隔空投送后台扫描与 FreeClip 2 的双设备连接后，这套全蓝牙桌面安稳跑了三天。结果到了 10 月 31 日下午，在单连耳机的状态下，鼠标和键盘毫无征兆地又卡了。</p>
+<p>这次放宽过滤条件抓了案发瞬间的原始日志：先给上一篇的「双天线分集」补一个勘误；接着抓到了系统底层的 <code>HID lag issue</code> 官方报警、鼠标每隔约 300 ms 断流 120 ms 的微观时间戳，还顺手扒出了 macOS 里给罗技（Logitech）留的硬编码白名单。至于为什么卡顿是随机触发的，折腾到最后依然没有一个能完美解释一切的单一答案。</p>
+</blockquote>
+<hr>
+<h2 id="零、先给-Pt-1-补一个勘误"><a href="#零、先给-Pt-1-补一个勘误" class="headerlink" title="零、先给 Pt.1 补一个勘误"></a>零、先给 Pt.1 补一个勘误</h2><p><strong>—— 第三方耳机其实也有 <code>BeamformingReport</code></strong></p>
+<p>在 Pt.1 的 6.4 节里，我写过一句：「第三方耳机那一侧，这次没有看到等价的分集 &#x2F; TxBF 开关。（为啥不给用啊啊啊」</p>
+<p>这句写错了，先勘误。</p>
+<p>之前在华为和三星的日志里没看到双天线报告，纯粹是因为当时 <code>grep</code> 的关键词只写了 <code>Rejecting|Override|LinkQualityReport</code>。10 月 31 日下午抓包时，我在过滤词里加了一个 <code>timeout</code>，意外命中了 <code>BeamformingReport</code> 末尾的 <code>Sync Timeout</code> 字段，把华为 FreeClip 2（<code>Handle = 13</code>）紧跟在 <code>A2DP LinkQualityReport</code> 下一行的报告一起捞了出来：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:47.396 bluetoothd: [com.apple.bluetooth:Server.Audio] A2DP LinkQualityReport: Handle = 13 ReTx = 24.2% ( 22 / 91), NAK = 0, NoSync = 22, TxPwr = 8 dBm, RSSI = -50 ... for 73 ch, 2EDR pkts = 91 ... rate = 192 kbps<br>16:26:47.396 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 0, 91, 0&#125;; Total tx packets = 91, Total retx packets = 22; Total ePA packets = 0 ... Sync Timeout = 14; RSSI&#123;Ant0, Ant1&#125; = &#123; -59, -49&#125;; &#123;ePA, Beamforming, ePA+Beamforming&#125; Usage = &#123; 0.0%, 0.0%, 0.0%&#125;<br>16:26:49.397 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 80, 14, 0&#125;; Total tx packets = 94, Total retx packets = 21; Total ePA packets = 21 ... Sync Timeout = 18; RSSI&#123;Ant0, Ant1&#125; = &#123; -50, -51&#125;; &#123;ePA, Beamforming, ePA+Beamforming&#125; Usage = &#123;22.3%, 0.0%, 0.0%&#125;<br></code></pre></td></tr></table></figure>
+
+<p>这台 MacBook Air 在连第三方耳机放歌时，同样在用 Ant0 和 Ant1 两根天线做分集切换，并且在重传时调用了 ePA（外置功放，Usage 随重传率同步升到 22.3%），只是 Beamforming 一栏的计数始终是 0。</p>
+<p>所以苹果 AirPods Pro 2 真正独占的音频特权，是 Pt.1 里抓到的 <code>0x80ff</code> 私有 AAC-ELD（30 ms 巨型聚合包）与 Dynamic Latency（<code>fKeyboardOn</code> 动态延迟引擎），而不是双天线分集本身。</p>
+<hr>
+<h2 id="一、三天后的突袭：官方-HID-lag-报警与-120-ms-断流现场"><a href="#一、三天后的突袭：官方-HID-lag-报警与-120-ms-断流现场" class="headerlink" title="一、三天后的突袭：官方 HID lag 报警与 120 ms 断流现场"></a>一、三天后的突袭：官方 HID lag 报警与 120 ms 断流现场</h2><p><strong>—— 不是手没动，是主机停了 120 ms 没去轮询</strong></p>
+<p>回到正题。关掉 FreeClip 2 的双设备连接后，这三天没再遇到卡顿。但 10 月 31 日 16:26，鼠标和键盘突然一起开始卡。</p>
+<p>回溯过去 2 分钟的日志，首先跳出来的是以前从没见过的两行系统级报警：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:48.661 bluetoothd: [com.apple.bluetooth:Server.Core] HID Latency Statistics events indicated HID lag issue is detected on connection handle 0x0040, vid = 2821 (0x0b05), pid = 7207 (0x1c27)<br>16:26:53.221 bluetoothd: [com.apple.bluetooth:Server.Core] HID Latency Statistics events indicated HID lag issue is detected on connection handle 0x0058, vid = 93 (0x005d), pid = 18274 (0x4762)<br></code></pre></td></tr></table></figure>
+
+<ul>
+<li>handle <code>0x0040</code>（vid &#x3D; <code>0x0b05</code>, pid &#x3D; <code>0x1c27</code>）：华硕 ROG 夜魔 X 键盘。</li>
+<li>handle <code>0x0058</code>（vid &#x3D; <code>0x005d</code>, pid &#x3D; <code>0x4762</code>）：迈从 M7 Pro 鼠标（<code>0x005d</code> 是瑞昱 Realtek 的 VID）。</li>
+</ul>
+<p>不仅我自己觉得卡，<code>bluetoothd</code> 内部的延迟统计模块也直接判定这两台 HID 设备出了延迟故障。而且此时耳机的可用跳频信道是 <code>for 73 ch</code>（几乎满信道），重传率在 5.9%～24.2%，说明这次卡顿并不需要等 AFH 跳频信道缩水到 20 个才触发。</p>
+<h3 id="1-1-把过滤去掉，看鼠标是怎么卡成-PPT-的"><a href="#1-1-把过滤去掉，看鼠标是怎么卡成-PPT-的" class="headerlink" title="1.1 把过滤去掉，看鼠标是怎么卡成 PPT 的"></a>1.1 把过滤去掉，看鼠标是怎么卡成 PPT 的</h3><p>为了看清卡顿那一秒底层到底发生了什么，我去掉了之前只抓报告的 <code>grep</code>，直接导出 16:31:59 到 16:32:01 这两秒钟内迈从鼠标（UUID <code>38278164-1781-01C7-E3EF-B36FBA726D5D</code>）每一次 GATT 坐标上报的原始时间戳：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><code class="hljs plaintext"># 正常阶段：每隔约 7.5 ms 均匀收到 1 个坐标包<br>16:32:00.040275 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.048493 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.055277 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.063559 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.070407 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.078689 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.085302 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br><br># 【断流黑洞 1】00.085 -&gt; 00.205，整整 120 ms 没有任何鼠标包！<br># 恢复瞬间，同一毫秒内成对喷出积压的包：<br>16:32:00.205421 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.205648 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.213346 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br>16:32:00.213435 bluetoothd: [com.apple.bluetooth:Server.GATT] Dispatching indication for device 38278164-1781-01C7-E3EF-B36FBA726D5D<br></code></pre></td></tr></table></figure>
+
+<p>在 16:32:00 这一秒内，完全相同的 120 ms 断流黑洞连续出现了三次：</p>
+<ul>
+<li><code>16:32:00.085</code> → <code>16:32:00.205</code>（断流 120 ms）</li>
+<li><code>16:32:00.400</code> → <code>16:32:00.520</code>（距上次开始 315 ms，再次断流 120 ms）</li>
+<li><code>16:32:00.708</code> → <code>16:32:00.828</code>（距上次开始 308 ms，第三次断流 120 ms，并在 <code>00.804</code> 触发 HID lag issue 报警）</li>
+</ul>
+<p>最关键的证据在每次恢复的那一毫秒（<code>.205</code>、<code>.520</code>、<code>.828</code>）：恢复后的连续 6～8 个周期里，每一个毫秒时间戳上都同时到达了 2 个鼠标包（比如 <code>.205421</code> 和 <code>.205648</code>）。</p>
+<p>在 BLE 协议里，从机（鼠标）不能主动发包，必须等主机（Mac）在每个连接事件发包轮询（Poll）才能回传。如果从机缓存里有积压数据，会把包头的 MD（More Data）置 1，在一个连接事件里连发 2 个包。这证明在那 120 ms 里我的手一直在动、鼠标传感器也一直在往 FIFO 缓存里塞数据，纯粹是 Mac 的蓝牙芯片在这 120 ms（连续 16 个 7.5 ms 周期）里完全停掉了对 BLE 外设的轮询。</p>
+<p>一秒钟定格三次、每次 0.12 秒，接着瞬间把积压坐标吐出来，肉眼看到的就是光标 PPT 式的跳帧与瞬移。</p>
+<hr>
+<h2 id="二、意外发现：苹果源码里的「罗技（Logitech）白名单」"><a href="#二、意外发现：苹果源码里的「罗技（Logitech）白名单」" class="headerlink" title="二、意外发现：苹果源码里的「罗技（Logitech）白名单」"></a>二、意外发现：苹果源码里的「罗技（Logitech）白名单」</h2><p><strong>—— 不是苹果，也不是罗技，所以不批</strong></p>
+<p>在 Pt.1 里，因为只 <code>grep</code> 了 <code>Rejecting|Override</code>，我们只看到华硕键盘每隔 5.025 秒被拒绝的最后三行。</p>
+<p>这次在 16:32:00.078 的无过滤日志里，拒绝报错前面的几行完整判定逻辑全露出来了：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:32:00.078824 bluetoothd: [com.apple.bluetooth:Server.LE] Checking if device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD is Apple MID type 22<br>16:32:00.078829 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is appearanceValue(0x3c1)<br>16:32:00.078831 bluetoothd: [com.apple.bluetooth:Server.LE] DIS for device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD<br>16:32:00.078834 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is VID(0xb05) / PID(0x1c27)<br>16:32:00.078835 bluetoothd: [com.apple.bluetooth:Server.HID] macLeDeviceConnectionParameterOverrideByPeer: don&#x27;t allow LE Connection(default) Parameter Override by Peer, appearanceValue(0x3c1)<br>16:32:00.078837 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] The min requested is lower that the desired min: 6 &lt; 15.000000<br>16:32:00.078848 bluetoothd: [com.apple.bluetooth:Server.LE] Checking if device 8E948621-EE7F-CD67-69BC-8B7A6F14A8AD is Logitech Device<br>16:32:00.078857 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] Rejecting following parameters: min=6, max=6, lat=30, mul=200, cel=4, preferredLowLatencyInterval=0<br></code></pre></td></tr></table></figure>
+
+<p>这段日志把 <code>bluetoothd</code> 内部对 BLE 键盘连接间隔的审批流程交代得明明白白：</p>
+<ul>
+<li><code>The min requested is lower that the desired min: 6 &lt; 15.000000</code>：macOS 对普通蓝牙键盘（<code>0x3c1</code>）设定的门槛是最小间隔 15（15 × 1.25 ms &#x3D; 18.75 ms，约 53 Hz），而 ROG 夜魔 X 请求的是 6（7.5 ms，133 Hz）。日志原文就是 <code>lower that</code>，不是 <code>than</code>。</li>
+<li><code>Checking if device ... is Apple MID type 22</code>：先查是不是苹果自家的设备。不是。</li>
+<li><code>Checking if device ... is Logitech Device</code>：再查是不是罗技（Logitech）的设备。也不是（华硕是 <code>0x0b05</code>）。</li>
+</ul>
+<p>既不是苹果，也不是罗技，最终执行 <code>Rejecting following parameters: min=6, max=6</code>。</p>
+<div class="note note-info">
+            <p>原来苹果在 <code>bluetoothd</code> 里给罗技硬编码了白名单。难怪同样走 BLE，罗技办公键鼠在 Mac 上很少遇到参数被拒的死循环，而不在白名单里的第三方客制化 &#x2F; 电竞键盘一旦固件没写好退避逻辑，就会像这把夜魔 X 一样每 5 秒撞一次南墙。补充一句：这条日志没有拍到一台真正的罗技设备被放行，「会放行」是从检查项本身推出来的，不是从对照实验里量出来的。</p>
+          </div>
+
+<hr>
+<h2 id="三、关不掉的后台扫描，与配对列表里的闲置设备"><a href="#三、关不掉的后台扫描，与配对列表里的闲置设备" class="headerlink" title="三、关不掉的后台扫描，与配对列表里的闲置设备"></a>三、关不掉的后台扫描，与配对列表里的闲置设备</h2><p><strong>—— 定位关了还在扫，<code>killall sharingd</code> 50 毫秒原地复活</strong></p>
+<p>为什么 16:32:00 的断流黑洞是每隔约 300 ms 一次？卡顿开始时，16:26:48 那两条 HID lag 报警往前大约 2 秒，16:26:46 的日志里正好有一组 30&#x2F;300 ms（每 300 ms 扫描 30 ms）的后台 BLE 扫描状态跳变：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">16:26:46.599 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] addScanFilterByUUID uuidFilterOptions.rssiThreshold -87<br>16:26:46.603 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] addScanFilterByUUID uuidFilterOptions.rssiThreshold -87<br>16:26:46.607 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] ScanParams: [com.apple.bluetoothd-central-163-1] AP:0 AD:0(30/300) ... | [com.apple.locationd-central-147-10] AP:0 AD:0(30/300) ... | [CBDaemon-0xD753000C] AP:0 AD:0(30/300)<br>16:26:46.607 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Starting passive scan (300.00ms/30.00ms) with duplicate filter enabled<br>16:26:46.619 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Scan state change: Starting(2) --&gt; Scanning(3)<br>16:26:46.709 bluetoothd: (WPDaemon) [com.apple.bluetooth:WirelessProximity] clear dup filter cache for process sharingd (502) with scan request of type 16<br></code></pre></td></tr></table></figure>
+
+<p>离谱的地方在于：我的「系统设置 → 隐私与安全性 → 定位服务」总开关早就彻底关成灰色了，接力和隔空播放也关了。结果：</p>
+<ul>
+<li><code>locationd</code>（定位服务守护进程，PID 147）无视系统设置里的总开关，依然在 <code>bluetoothd</code> 里挂着 30&#x2F;300 ms 的蓝牙扫描；</li>
+<li><code>sharingd</code>（PID 502）依然在通过 WPDaemon 发 type 16 的邻近扫描请求。我试着在终端跑了一句 <code>killall sharingd</code>，从 16:45:36 的日志看，扫描状态机从 <code>Stopping(4)</code> → <code>Idle(1)</code> 只停了 50 毫秒，<code>launchd</code> 就立刻拉起了新的 <code>sharingd</code>（PID 75374），重新切回 <code>Scanning(3)</code>，甚至一度挂上了 4 个扫描代理（其中 <code>bluetoothd-central-163-1</code> 还进入了 <code>AD:1</code>，即接收所有重复广播包的模式）。</li>
+</ul>
+<p>周期对得上，时长对不上。扫描窗口写的是 30 ms，鼠标断流是 120 ms。所以这组后台扫描可以解释「为什么节奏大约是 300 ms」，解释不了「为什么每次黑洞有 120 ms」。</p>
+<h3 id="3-1-清理「未连接」设备、断开重连后的短暂好转"><a href="#3-1-清理「未连接」设备、断开重连后的短暂好转" class="headerlink" title="3.1 清理「未连接」设备、断开重连后的短暂好转"></a>3.1 清理「未连接」设备、断开重连后的短暂好转</h3><p>做隔离排查时我还发现了一个现象：</p>
+<ul>
+<li>当卡顿正在发生时，单纯暂停音乐（不断开耳机蓝牙），鼠标和键盘照样卡；</li>
+<li>把华为耳机从蓝牙里断开，鼠标立刻不卡了，但当时键盘还在卡；</li>
+<li>接着我把「系统设置 → 蓝牙 → 我的设备」列表里之前存着的一大堆「未连接」状态的闲置配对设备全部删掉，过了一会儿再抓 17:01 的日志，键盘也不卡了（连续敲击 10 次按键的间隔都在 44～77 ms，没有再触发 HID lag issue）。</li>
+</ul>
+<p>对比卡顿时（16:26 &#x2F; 16:45）与恢复正常后（17:01 只连键鼠、17:07 重新连上耳机放歌）底层给键盘（<code>Le [0x40]</code>）和鼠标（<code>Le [0x58]</code>）分配的 <code>time</code> 数值，有一个明显差异：</p>
+<table>
+<thead>
+<tr>
+<th align="left">状态</th>
+<th align="left">键盘 <code>Le [0x40]</code> time</th>
+<th align="left">鼠标静置 <code>Le [0x58]</code> time</th>
+<th align="left">HID lag 报警</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">16:26 &#x2F; 16:45（连着耳机，正在卡顿）</td>
+<td align="left">10～13</td>
+<td align="left">20～27</td>
+<td align="left">键鼠双双报警</td>
+</tr>
+<tr>
+<td align="left">17:01（断开耳机，清理完未连接设备）</td>
+<td align="left">19～20</td>
+<td align="left">40～41</td>
+<td align="left">0 次</td>
+</tr>
+<tr>
+<td align="left">17:07（重新连回耳机，230 kbps 放歌）</td>
+<td align="left">17～20</td>
+<td align="left">40～41</td>
+<td align="left">0 次</td>
+</tr>
+</tbody></table>
+<p>在 16:26～16:45 卡顿期间，控制器分给键盘和鼠标的 <code>time</code> 配额几乎被砍了一半（哪怕暂停音乐也没有恢复）；而删掉未连接设备并断开重连耳机之后，在 17:07:44 到 17:08:01 这 17 秒里，哪怕耳机以 230 kbps 播放音频，键鼠的 <code>time</code> 依然维持在 17～20 和 40～41，耳机的重传率（ReTx）甚至降到了四天以来最低的 5.6%～9.9%。</p>
+<hr>
+<h2 id="四、17-08-02-的两秒突变，与到此为止的未解之谜"><a href="#四、17-08-02-的两秒突变，与到此为止的未解之谜" class="headerlink" title="四、17:08:02 的两秒突变，与到此为止的未解之谜"></a>四、17:08:02 的两秒突变，与到此为止的未解之谜</h2><p><strong>—— 底噪从 -95 dBm 窜到 -60 dBm，coex 跳到 7</strong></p>
+<p>如果故事停在 17:08:01，我可能会以为是清理掉「未连接」的僵尸配对设备彻底治好了问题。</p>
+<p>但就在抓完 17:07:44～17:08:03 这 20 秒日志的当下，我手里滑动的鼠标其实又感觉到了一丝卡顿。回头看那份日志的最后两秒（17:08:02～17:08:03），刚好拍到了我感觉卡顿那一瞬间的突变：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs plaintext"># 17:08:01 之前：底噪 -95 dBm，coex 为 0，70 个可用跳频信道，重传率仅 5.6%<br>17:08:01.611 A2DP LinkQualityReport: Handle = 14 ReTx =  5.6% ( 5 /  89) ... RSSI = -42, &#123;50,75,90&#125;th Noise = &#123; -95, -93, -91&#125; for 70 ch, 2EDR pkts = 77 ... rate = 230 kbps<br>17:08:01.775 Le [0x40]: time 20, coex 0, rssi -45, tx [S= 0:F= 0], rx [S= 0:F= 0]<br><br># 17:08:02 ~ 03：底噪突然窜到 -60 dBm，coex 跳到 7，跳频信道 2 秒内从 70 掉到 28<br>17:08:02.347 Le [0x58]: time  0, coex 7, rssi -54, tx [S= 0:F= 0], rx [S= 80:F= 0]<br>17:08:02.612 A2DP LinkQualityReport: Handle = 14 ReTx = 13.8% (13 /  94) ... RSSI = -44, &#123;50,75,90&#125;th Noise = &#123; -74, -73, -63&#125; for 46 ch, 2EDR pkts = 87 ... rate = 230 kbps<br>17:08:02.777 Le [0x40]: time 18, coex 3, rssi -47, tx [S= 1:F= 1], rx [S= 0:F= 0]<br>17:08:03.347 Le [0x58]: time  6, coex 2, rssi -54, tx [S= 1:F= 0], rx [S= 62:F= 0]<br>17:08:03.611 A2DP LinkQualityReport: Handle = 14 ReTx = 10.2% (11 / 108) ... RSSI = -50, &#123;50,75,90&#125;th Noise = &#123; -80, -74, -60&#125; for 28 ch, 2EDR pkts = 104 ... rate = 230 kbps<br>17:08:03.777 Le [0x40]: time 17, coex 1, rssi -52, tx [S= 1:F= 1], rx [S= 6:F= 0]<br></code></pre></td></tr></table></figure>
+
+<p>在这两秒钟里，三件事同时发生：</p>
+<ol>
+<li><code>&#123;50,75,90&#125;th Noise</code>（环境底噪）从 -95 dBm 涨到了 <code>&#123; -74, -73, -63 &#125;</code> 和 <code>&#123; -80, -74, -60 &#125;</code>。此前几天抓的所有日志里，底噪都在 -95～-101 dBm；而 -60 dBm 的底噪已经快贴近鼠标（-54 dBm）和键盘（-52 dBm）本身的信号强度了，键盘当场出现 <code>tx [S= 1:F= 1]</code>（发送失败）。</li>
+<li><code>coex</code>（Wi-Fi &#x2F; 蓝牙二合一芯片的硬件共存抢占计数）从 0 跳到了 <code>coex 7</code>（鼠标）和 <code>coex 3</code>（键盘）。</li>
+<li>自适应跳频（AFH）信道在 2 秒内从 70 ch → 46 ch → 28 ch，砍掉了 42 个信道。</li>
+</ol>
+<hr>
+<h2 id="结语：到此为止吧"><a href="#结语：到此为止吧" class="headerlink" title="结语：到此为止吧"></a>结语：到此为止吧</h2><p>折腾到这里，决定收手了。</p>
+<p>如果把这两天的排查分个类：</p>
+<p><strong>已经彻底定案的。</strong> 关闭华为耳机的「双设备连接」和 macOS 的「接力 &#x2F; 隔空播放」之后，Pt.1 里那种高频发生的崩溃确实解决了，让我平稳用了好几天。同时顺手扒出了华硕 ROG 键盘的 5.025 秒死循环、<code>bluetoothd</code> 日志里的罗技检查项，以及 AirPods 的私有协议待遇。双天线分集不是 AirPods 独占的，Pt.1 那句作废。</p>
+<p><strong>依然无法完美解释的。</strong> 像今天下午这种隔了几天突然随机冒出来的卡顿，日志里有 HID lag issue 报警，有 120 ms 的轮询黑洞，有 <code>time</code> 配额减半，也有 17:08:02 突然飙到 -60 dBm 的底噪与 <code>coex 7</code>。30&#x2F;300 的后台扫描对得上大约 300 ms 的节奏，对不上 120 ms 的黑洞时长。删掉未连接设备之后好转过十几秒，随即又被这次底噪突变打断。到底是什么底层条件让控制器进入那种半残调度状态，我找不到一个足够扎实的单一解释。</p>
+<p>有一分证据说一分话，找不到确凿解释的地方就不强行圆了。到此为止。</p>
+<p>看了全网也没有解答，不过已经有人给Apple发询问了，感觉是MacOS的调度问题</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Mac全蓝牙办公排障（Pt.2）</div>
+      <div>https://zihan-huang.github.io/zh/2026/10/31/mac-bluetooth-pt2/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年10月31日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

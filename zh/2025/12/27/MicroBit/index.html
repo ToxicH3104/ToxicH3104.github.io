@@ -1,0 +1,698 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="基于 Micro:bit V2 的低功耗分布式环境监测系统：传感器接线与排错、非阻塞的“齿轮模型”调度，以及一个课设的完整开发记录。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Micro:bit 分布式环境监测系统开发全录">
+<meta property="og:url" content="https://zihan-huang.github.io/zh/2025/12/27/MicroBit/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="基于 Micro:bit V2 的低功耗分布式环境监测系统：传感器接线与排错、非阻塞的“齿轮模型”调度，以及一个课设的完整开发记录。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://zihan-huang.github.io/images/gear-model.svg">
+<meta property="article:published_time" content="2025-12-27T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:33:37.679Z">
+<meta property="article:author" content="Zihan Huang">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zihan-huang.github.io/images/gear-model.svg">
+  
+  
+  
+  <title>Micro:bit 分布式环境监测系统开发全录 - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/zh/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/zh/" target="_self">
+                
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/2025/12/27/MicroBit/" lang="en" hreflang="en">English</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Micro:bit 分布式环境监测系统开发全录</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2025-12-27 16:00" pubdate>
+          2025年12月27日 下午
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          2.3k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          4 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Micro:bit 分布式环境监测系统开发全录</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+                <blockquote>
+<p><strong>English abstract — A Distributed Environmental Monitoring System on micro:bit.</strong> A course project building a low-power monitoring system on micro:bit V2, covering I2C sensor drivers, inter-node radio communication, and power management, with a full development and debugging log.</p>
+</blockquote>
+<h2 id="摘要-Abstract"><a href="#摘要-Abstract" class="headerlink" title="摘要 (Abstract)"></a>摘要 (Abstract)</h2><blockquote>
+<p>本项目旨在构建一个基于 <strong>Micro:bit V2</strong> 的低功耗分布式环境监测系统（Distributed Environmental Monitoring System）（其实只是一个小课设。</p>
+</blockquote>
+<p>开发过程经历两个截然不同但紧密关联的阶段：</p>
+<ol>
+<li><strong>硬件磨合期 (The Hardware Purgatory)</strong>：遭遇电压冲突、信号干扰、单总线时序异常，通过排列组合（很暴力）排查揭示了共地问题和 P0 引脚陷阱。</li>
+<li><strong>架构重构期 (The Software Renaissance)</strong>：摒弃阻塞编程，引入了 <strong>“齿轮模型” (Gear Model)</strong> （这个比喻可能不是很恰当但是当初的灵感来自于此，毕竟我不是机械专业）的非阻塞调度架构，实现了 10Hz 极速响应与 0.5Hz 传感器保护的平衡。</li>
+</ol>
+<hr>
+<h2 id="第一部分：硬件调试"><a href="#第一部分：硬件调试" class="headerlink" title="第一部分：硬件调试"></a>第一部分：硬件调试</h2><p><strong>—— 我们是如何烧掉传感器并学会看原理图的</strong></p>
+<h3 id="1-1-项目初衷与硬件选型"><a href="#1-1-项目初衷与硬件选型" class="headerlink" title="1.1 项目初衷与硬件选型"></a>1.1 项目初衷与硬件选型</h3><p>我们的目标是搭建一个能够监测 <strong>温度、湿度、光照、雨滴</strong> 的气象站节点，并通过无线电（Radio）回传数据。</p>
+<table>
+<thead>
+<tr>
+<th align="left">硬件模块</th>
+<th align="left">选型型号</th>
+<th align="left">选用理由</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>主控</strong></td>
+<td align="left">Micro:bit V2.0</td>
+<td align="left">板载资源丰富，支持 MicroPython。</td>
+</tr>
+<tr>
+<td align="left"><strong>温湿度</strong></td>
+<td align="left">DHT11</td>
+<td align="left">成本低，但严苛的时序要求是最大挑战。</td>
+</tr>
+<tr>
+<td align="left"><strong>雨滴</strong></td>
+<td align="left">MH-RD</td>
+<td align="left">模拟电压输出，原理简单直观。</td>
+</tr>
+<tr>
+<td align="left"><strong>光照</strong></td>
+<td align="left">BH1750 (I2C)</td>
+<td align="left">直接输出 Lux 数值，精度高于光敏电阻。</td>
+</tr>
+<tr>
+<td align="left"><strong>显示</strong></td>
+<td align="left">SSD1306 OLED</td>
+<td align="left">I2C 接口，足以显示多行数据。</td>
+</tr>
+<tr>
+<td align="left"><strong>电源</strong></td>
+<td align="left">锂电池&#x2F;充电宝</td>
+<td align="left">便携，但也引入了多电压域共存的复杂性。</td>
+</tr>
+</tbody></table>
+<h3 id="1-2-DHT11-的“静默”与“乱码”：温湿度传感器初次使用中产生的问题"><a href="#1-2-DHT11-的“静默”与“乱码”：温湿度传感器初次使用中产生的问题" class="headerlink" title="1.2 DHT11 的“静默”与“乱码”：温湿度传感器初次使用中产生的问题"></a>1.2 DHT11 的“静默”与“乱码”：温湿度传感器初次使用中产生的问题</h3><h4 id="1-2-1-供电电压的抉择"><a href="#1-2-1-供电电压的抉择" class="headerlink" title="1.2.1 供电电压的抉择"></a>1.2.1 供电电压的抉择</h4><p>查阅 Datasheet 发现，DHT11 推荐电压 <strong>3.5V - 5.5V</strong>，而 Micro:bit 逻辑电平为 <strong>3.3V</strong>。但是我们做了两个尝试都没有成功</p>
+<ul>
+<li><strong>尝试 A (3.3V 供电)：</strong> 失败。线损导致实际电压不足，传感器无法驱动。</li>
+<li><strong>尝试 B (5V 充电宝供电)：</strong> 读数依然为 0。</li>
+</ul>
+<p><strong>深度排查之后发现了原因- 未共地</strong><br>Micro:bit 由电脑 USB 供电，传感器由充电宝供电。两者的 GND 电位不同，导致信号无法识别。</p>
+<p><strong>修正：</strong> 使用跳线将面包板两侧的 GND 导轨强制连通，统一全系统电位基准。</p>
+<h4 id="1-2-2-诡异的“660”数值与悬空引脚"><a href="#1-2-2-诡异的“660”数值与悬空引脚" class="headerlink" title="1.2.2 诡异的“660”数值与悬空引脚"></a>1.2.2 诡异的“660”数值与悬空引脚</h4><p>在调试雨滴传感器时，串口监视器死锁在 <strong>660附近 (约 2.1V)</strong>。排除其他干扰变量并询问ai后</p>
+<blockquote>
+<p><strong>真相：悬空引脚 (Floating Pin)</strong><br>Micro:bit 的 ADC 引脚具有极高输入阻抗。当引脚未连接时，它像天线一样捕捉电磁干扰或漏电流，导致读数漂移到中点。</p>
+</blockquote>
+<p>了解到这一点之后，一旦再读到 “660”，我就知道——<strong>物理连接断了</strong>。</p>
+<h4 id="1-2-3-Micro-bit-V2-的-P0-引脚陷阱"><a href="#1-2-3-Micro-bit-V2-的-P0-引脚陷阱" class="headerlink" title="1.2.3 Micro:bit V2 的 P0 引脚陷阱"></a>1.2.3 Micro:bit V2 的 P0 引脚陷阱</h4><p>为了布线方便，我曾将 DHT11 接在 <strong>P0</strong>，结果永远读不出数据。</p>
+<ul>
+<li><strong>原因：</strong> V2 版本的 P0 引脚并联了 <strong>蜂鸣器</strong>。</li>
+<li><strong>原理：</strong> 蜂鸣器电路形成了 <strong>低通滤波器</strong>，吃掉了 DHT11 高速信号的上升沿，导致波形畸变。</li>
+</ul>
+<p><strong>P0 是高速数字传感器的“禁区”</strong></p>
+<h3 id="1-3-硬件调试的收获"><a href="#1-3-硬件调试的收获" class="headerlink" title="1.3 硬件调试的收获"></a>1.3 硬件调试的收获</h3><ol>
+<li><strong>P0 禁区</strong>：永远不要把时序敏感设备（DHT11, WS2812）接在 P0。</li>
+<li><strong>共地</strong>：多电源系统必须物理共地。</li>
+<li><strong>悬空</strong>：读到莫名其妙的固定值（如 660），先查接线，别改代码。</li>
+</ol>
+<hr>
+<h2 id="第二部分：软件设计"><a href="#第二部分：软件设计" class="headerlink" title="第二部分：软件设计"></a>第二部分：软件设计</h2><p><strong>—— “齿轮模型”与节能架构</strong></p>
+<h3 id="2-1-需求"><a href="#2-1-需求" class="headerlink" title="2.1 需求"></a>2.1 需求</h3><p>我们需要同时满足：</p>
+<ol>
+<li><strong>极速响应</strong>：OLED 反馈延迟 &lt; 0.1秒 (10Hz)。</li>
+<li><strong>传感器保护</strong>：DHT11 采样率 &lt; 1Hz (避免发热死机)。</li>
+<li><strong>系统节能</strong>：无操作 2秒后自动熄灭 OLED，数值未变化不发送无线电不现实oled。</li>
+</ol>
+<p>如果是简单的 <code>sleep(2000)</code>，系统会卡顿，采样率无法达到需求；如果全速运行，传感器会浪费电力甚至挂掉。</p>
+<h3 id="2-2-核心架构：“齿轮模型”"><a href="#2-2-核心架构：“齿轮模型”" class="headerlink" title="2.2 核心架构：“齿轮模型”"></a>2.2 核心架构：“齿轮模型”</h3><p>我想出了一种非阻塞时间片轮转架构。将主循环 <code>while True</code> 视为高速旋转的 <strong>主轴</strong>，各模块是不同传动比的 <strong>齿轮</strong>。</p>
+<ul>
+<li>⚙️ <strong>主轴 (10Hz)</strong>：动力源，全速空转，检测突发事件。</li>
+<li>⚙️ <strong>一级小齿轮 (光&#x2F;雨, 1:1)</strong>：主轴转一圈测一次，保证 <strong>零延迟</strong>。</li>
+<li>⚙️ <strong>二级大齿轮 (DHT11, 1:20)</strong>：每 2000ms 啮合一次，保护慢速传感器。</li>
+<li>⚙️ <strong>延时离合齿轮 (OLED)</strong>：倒计时触发，用完即走。</li>
+<li>⚙️ <strong>独立后台齿轮 (心跳灯, 1:30)</strong>：每 3000ms 闪烁，指示系统存活。</li>
+</ul>
+<h3 id="2-3-代码实现精读"><a href="#2-3-代码实现精读" class="headerlink" title="2.3 代码实现精读"></a>2.3 代码实现精读</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># 计时器初始化</span><br>now = <span class="hljs-number">0</span>                <span class="hljs-comment"># 通用齿轮</span><br>last_dht_time = <span class="hljs-number">0</span>      <span class="hljs-comment"># DHT11 专用齿轮</span><br>last_heartbeat = <span class="hljs-number">0</span>     <span class="hljs-comment"># 心跳专用齿轮</span><br>oled_off_time = <span class="hljs-number">0</span>      <span class="hljs-comment"># 熄屏倒计时</span><br>is_oled_on = <span class="hljs-literal">False</span><br><br><span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:<br>        <span class="hljs-keyword">try</span>:<br>            now = running_time()<br>        <br>            <span class="hljs-comment"># 快速齿轮 (每圈都做) 光照和雨滴</span><br>            lux_val = my_light.read()<br>            rain_val = my_water.read()<br>        <br>            <span class="hljs-comment"># 慢速齿轮 (2秒一次) DHT11</span><br>            <span class="hljs-keyword">if</span> now - last_dht_time &gt; <span class="hljs-number">2000</span>:<br>                t, h = my_dht.read()<br>                <span class="hljs-comment"># 只有读到有效值才更新缓存 否则用上次的 错误用板载温度</span><br>                <span class="hljs-keyword">if</span> t != <span class="hljs-number">0</span> <span class="hljs-keyword">or</span> h != <span class="hljs-number">0</span>:<br>                    current_temp = t<br>                    current_hum = h<br>                <span class="hljs-keyword">elif</span> current_temp == <span class="hljs-number">0</span>:<br>                    current_temp = temperature()<br>            <br>                last_dht_time = now <span class="hljs-comment"># 重置计时</span><br>        <br>            temp = current_temp<br>            hum = current_hum<br><br>            <span class="hljs-comment"># 变化检测齿轮</span><br>            change_lux  = <span class="hljs-built_in">abs</span>(lux_val - last_lux) &gt; TH_LUX<br>            change_rain = <span class="hljs-built_in">abs</span>(rain_val - last_rain) &gt; TH_RAIN<br>            change_temp = <span class="hljs-built_in">abs</span>(temp - last_temp) &gt; TH_TEMP<br>            change_hum  = <span class="hljs-built_in">abs</span>(hum - last_hum) &gt; TH_HUM<br>        <br>            <span class="hljs-comment"># 如果有变化则发送</span><br>            <span class="hljs-keyword">if</span> change_lux <span class="hljs-keyword">or</span> change_rain <span class="hljs-keyword">or</span> change_temp <span class="hljs-keyword">or</span> change_hum:<br>            <br>                <span class="hljs-comment"># 组包</span><br>                <span class="hljs-comment"># 发送三遍确保收到</span><br>                <span class="hljs-comment"># 唤醒 OLED</span><br>                ...<br>                <span class="hljs-comment"># 设定 2 秒后熄灭</span><br>                oled_off_time = now + <span class="hljs-number">2000</span><br>                is_oled_on = <span class="hljs-literal">True</span><br>                <span class="hljs-comment"># 更新基准值</span><br><br>            <span class="hljs-comment"># Oled 自动熄屏齿轮 （2秒无变化后熄灭）</span><br>            <span class="hljs-keyword">if</span> is_oled_on <span class="hljs-keyword">and</span> now &gt; oled_off_time:<br>                oled.fill(<span class="hljs-number">0</span>)<br>                oled.show()<br>                set_oled_power(oled, <span class="hljs-literal">False</span>)<br>                is_oled_on = <span class="hljs-literal">False</span><br>        <br>            <span class="hljs-comment"># 心跳齿轮 (3秒一次)</span><br>            <span class="hljs-keyword">if</span> now - last_heartbeat &gt; <span class="hljs-number">3000</span>:<br>                display.on()<br>                display.set_pixel(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">5</span>) <br>                sleep(<span class="hljs-number">100</span>)<br>                display.clear()<br>                display.off()<br>                last_heartbeat = now<br>        <br>            <span class="hljs-comment"># 主循环延时</span><br>            sleep(<span class="hljs-number">500</span>)<br></code></pre></td></tr></table></figure>
+
+<p>示意图如下（由 Claude 绘制，齿轮大小不按比例）</p>
+<img src="/images/gear-model.svg" srcset="/img/loading.gif" lazyload alt="The Gear Model: one main shaft drives the light/rain, DHT11 and heartbeat gears; a change check closes a clutch that drives the radio and OLED" width="100%" style="display: block; margin: 0 auto;">
+
+<p>2.4 节能效果分析与工程价值</p>
+<p>通过这套架构，我们实现了真正的 <strong>“按需计算”</strong>：</p>
+<ul>
+<li><strong>无线电节能</strong>：只有环境变化时才发射，静默期无线电处于待机状态，功耗极低。这大幅减少了无线信道的拥堵。</li>
+<li><strong>显示节能</strong>：OLED 仅在交互时点亮，演示阶段50%以上，实用阶段90%的时间处于黑屏休眠，延长了屏幕寿命和电池续航。</li>
+<li><strong>传感器节能</strong>：DHT11 处于低频工作模式，避免无效功耗和自发热。</li>
+</ul>
+<blockquote>
+<p>这种架构不仅适用于 Micro:bit，对于其他的单线程、资源受限的嵌入式系统，都具有参考价值。</p>
+</blockquote>
+<hr>
+<h2 id="第三部分：最终成果与系统状态"><a href="#第三部分：最终成果与系统状态" class="headerlink" title="第三部分：最终成果与系统状态"></a>第三部分：最终成果与系统状态</h2><p>经过软硬件的深度重构，目前的系统已经实现了演示的稳定性。</p>
+<h3 id="3-1-硬件连接"><a href="#3-1-硬件连接" class="headerlink" title="3.1 硬件连接"></a>3.1 硬件连接</h3><div class="note note-success">
+            <p>我们最终确定的接线方案规避了所有已知的硬件陷阱：</p>
+          </div>
+
+<ul>
+<li><strong>P1</strong>: <strong>DHT11 Data</strong> (5V 供电 + 共地) —— 避开了 P0 蜂鸣器干扰，使用 5V 增强信号驱动能力。</li>
+<li><strong>P2</strong>: <strong>雨滴传感器 AO</strong> (5V 供电 + 共地) —— 利用了剩余的模拟口，虽然 Micro:bit ADC 只能读到 3.3V，但在演示场景下足够区分“干”与“湿”。</li>
+<li><strong>P19&#x2F;P20</strong>: <strong>I2C 总线</strong> (OLED + BH1750) —— 标准的 I2C 接口，多设备并联。</li>
+<li><strong>P0</strong>: <strong>悬空</strong> （不接传感器)。</li>
+</ul>
+<h3 id="3-2-软件清单"><a href="#3-2-软件清单" class="headerlink" title="3.2 软件清单"></a>3.2 软件清单</h3><ul>
+<li><code>main.py</code>: 核心调度器，实现了齿轮模型。</li>
+<li><code>dht11.py</code>: 包含校验和验证的严谨驱动，确保数据真实可靠。</li>
+<li><code>light.py</code>: 采用 0x20 单次测量模式的节能驱动。</li>
+<li><code>water.py</code>: 基础模拟量读取驱动。</li>
+<li><code>ssd1306.py</code>: 带有兼容层和内置字库的屏幕驱动，解决了显示乱码和倒置问题。</li>
+</ul>
+<hr>
+<h2 id="第四部分：未来展望"><a href="#第四部分：未来展望" class="headerlink" title="第四部分：未来展望"></a>第四部分：未来展望</h2><p>虽然系统已稳定运行，但在 <strong>极致节能</strong> 和 <strong>传感器寿命</strong> 方面，仍有优化空间。</p>
+<h3 id="传感器电源管理的终极方案：GPIO-动态供电"><a href="#传感器电源管理的终极方案：GPIO-动态供电" class="headerlink" title="传感器电源管理的终极方案：GPIO 动态供电"></a>传感器电源管理的终极方案：GPIO 动态供电</h3><h4 id="当前痛点目前的雨滴传感器（MH-RD）采用-5V-且常供电-模式。"><a href="#当前痛点目前的雨滴传感器（MH-RD）采用-5V-且常供电-模式。" class="headerlink" title="当前痛点目前的雨滴传感器（MH-RD）采用 5V 且常供电 模式。"></a>当前痛点目前的雨滴传感器（MH-RD）采用 <strong>5V 且常供电</strong> 模式。</h4><ul>
+<li><strong>能耗问题</strong>：作为一个电阻性负载，只要接通电源，它就无时无刻不在消耗电流。</li>
+<li><strong>寿命问题</strong>：最严重的是 <strong>电化学腐蚀</strong>。当感应板上有水且持续通电时，会形成微型电解池，加速金手指镀层的氧化和剥落。</li>
+</ul>
+<h4 id="2-拟定解决方案"><a href="#2-拟定解决方案" class="headerlink" title="2. 拟定解决方案"></a>2. 拟定解决方案</h4><p>我们计划引入 <strong>GPIO 动态供电</strong> 机制。</p>
+<div class="note note-info">
+            <p><strong>原理与逻辑流：</strong><br>利用 Micro:bit 的闲置 GPIO 引脚（如 P8）作为电源正极，而非直接接电源轨。</p><ol><li><strong>平时</strong>：P8 输出 <strong>低电平 (0V)</strong>。传感器断电，功耗为 0，电化学反应彻底停止。</li><li><strong>采样瞬间</strong>：<ul><li><code>pin8.write_digital(1)</code> (供电)</li><li><code>sleep(10)</code> (等待电场建立稳定)</li><li><code>val = pin2.read_analog()</code> (读取数据)</li><li><code>pin8.write_digital(0)</code> (断电)</li></ul></li></ol>
+          </div>
+
+<p><strong>预期收益：</strong></p>
+<ul>
+<li>传感器功耗降低 <strong>99%</strong>（从 24小时耗电变为每天仅耗电几秒）。</li>
+<li>探头寿命延长 <strong>5-10倍</strong>（从几周延长至几个月甚至几年）。</li>
+</ul>
+<p><strong>现实冲突：</strong></p>
+<ul>
+<li>为什么这次不做？因为microbit的GPIO输出是3.3V电压，无法满足雨滴传感器的需求。</li>
+</ul>
+<hr>
+<h2 id="结语"><a href="#结语" class="headerlink" title="结语"></a>结语</h2><p>从点亮一个 LED 到构建一个具备任务调度、电源管理和无线通讯的物联网节点，提升了我对计算机系统原理的理解和电子工程基础的实践能力。</p>
+<h2 id="代码"><a href="#代码" class="headerlink" title="代码"></a>代码</h2><p>具体代码在<a target="_blank" rel="noopener" href="https://github.com/ToxicH3104/Mu_code">GitHub仓库</a>（仓库里是<a href="/zh/2025/12/30/MicroBit-Improvements/">后续改进</a>的 Level 5 版本）</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Micro:bit 分布式环境监测系统开发全录</div>
+      <div>https://zihan-huang.github.io/zh/2025/12/27/MicroBit/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2025年12月27日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

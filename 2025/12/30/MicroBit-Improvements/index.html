@@ -1,0 +1,689 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="Optimising the micro:bit monitoring system for ultra-low power: asynchronous sampling, sleep scheduling, and balancing energy efficiency against real-time responsiveness.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Improving the micro:bit Distributed Environmental Monitoring System">
+<meta property="og:url" content="https://zihan-huang.github.io/2025/12/30/MicroBit-Improvements/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="Optimising the micro:bit monitoring system for ultra-low power: asynchronous sampling, sleep scheduling, and balancing energy efficiency against real-time responsiveness.">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2025-12-30T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:22:32.491Z">
+<meta property="article:author" content="Zihan Huang">
+<meta property="article:tag" content="Embedded">
+<meta property="article:tag" content="Micro:bit">
+<meta property="article:tag" content="Optimisation">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>Improving the micro:bit Distributed Environmental Monitoring System - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                
+                <span>Home</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>Archives</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>About</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/zh/2025/12/30/MicroBit-Improvements/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Improving the micro:bit Distributed Environmental Monitoring System</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2025-12-30 16:00" pubdate>
+          December 30, 2025 pm
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          738 words
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          4 mins
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Improving the micro:bit Distributed Environmental Monitoring System</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+  <p class="translation-note">Translated from Chinese by Claude. <a href="/zh/2025/12/30/MicroBit-Improvements/" hreflang="zh-CN">Read the original (中文原文)</a></p>
+
+                <h1 id="Micro-bit-Ultra-Low-Power-Async-Monitor"><a href="#Micro-bit-Ultra-Low-Power-Async-Monitor" class="headerlink" title="Micro:bit Ultra-Low Power Async Monitor"></a>Micro:bit Ultra-Low Power Async Monitor</h1><p><strong>Project Status</strong>: Level 5 (Final Optimized)<br><strong>Target</strong>: a perfect balance between extreme energy efficiency and real-time responsiveness.</p>
+<h2 id="Overview"><a href="#Overview" class="headerlink" title="Overview"></a>Overview</h2><p>This project is an environmental monitoring node based on the Micro:bit.<br>It started as the most basic send-in-a-loop program and, over 5 stages of iteration, became a highly available system built on tick-based time slicing, variable rate (VRR) operation and hardware-level power management.</p>
+<p><strong>Final results</strong>:</p>
+<ul>
+<li>Response rate: raised from 2 Hz (Level 2) to 50 Hz (Level 5).</li>
+<li>Standby consumption: reduced from ~40 mA to &lt;1 mA (theoretical limit).</li>
+</ul>
+<h2 id="Iteration-roadmap"><a href="#Iteration-roadmap" class="headerlink" title="Iteration roadmap"></a>Iteration roadmap</h2><h3 id="Level-1-The-Naive-Polling"><a href="#Level-1-The-Naive-Polling" class="headerlink" title="Level 1: The Naive Polling"></a>Level 1: The Naive Polling</h3><ul>
+<li><strong>Status</strong>: the original version.</li>
+<li><strong>Logic</strong>: an endless <code>while True</code> loop that mindlessly reads the sensors and mindlessly transmits by radio.</li>
+<li><strong>Flaws</strong>: severe data redundancy, very high power consumption, and no architecture to speak of.</li>
+</ul>
+<h3 id="Level-2-The-“Gear”-Logic"><a href="#Level-2-The-“Gear”-Logic" class="headerlink" title="Level 2: The “Gear” Logic"></a>Level 2: The “Gear” Logic</h3><ul>
+<li><strong>Key innovation</strong>: introduced the idea of “gears” (timers) and change detection (Delta Check).</li>
+<li><strong>Hardware</strong>: raindrops, light and humidity; the DS18B20 had not been added yet.</li>
+<li><strong>Implementation</strong>:<ul>
+<li>Set sleep(500), “underclocking” the system to 2 Hz.</li>
+<li>Introduced comparison against last_temp and last_lux, transmitting by radio only when the data changed by more than a threshold.</li>
+</ul>
+</li>
+<li><strong>Significance</strong>: the first step towards saving energy, from “shouting all the time” to “shouting only when there is something to say”.</li>
+</ul>
+<h3 id="Level-3-Read-Cache-Manual-Tick"><a href="#Level-3-Read-Cache-Manual-Tick" class="headerlink" title="Level 3: Read Cache &amp; Manual Tick"></a>Level 3: Read Cache &amp; Manual Tick</h3><ul>
+<li><strong>Key innovation</strong>: borrowed the idea of cache coherency.</li>
+<li><strong>Background</strong>: removed the DHT11 humidity sensor and added an external DS18B20 temperature sensor, which takes a long time to read (750 ms).</li>
+<li><strong>Implementation</strong>:<ul>
+<li>Decoupled “measuring” from “reading”. A background tick() updates the cache when the system is idle.</li>
+<li>The main program’s read() became O(1), reading a variable straight from memory without blocking.</li>
+<li>The main loop rate went up, and responses began to speed up.</li>
+</ul>
+</li>
+</ul>
+<h3 id="Level-4-Lazy-Radio"><a href="#Level-4-Lazy-Radio" class="headerlink" title="Level 4: Lazy Radio"></a>Level 4: Lazy Radio</h3><ul>
+<li><strong>Key innovation</strong>: power gating aimed at the hardware’s biggest consumer.</li>
+<li><strong>Implementation</strong>:<ul>
+<li>Found that the radio has a 13 mA baseline draw even when it is not sending data.</li>
+<li>Reworked the communication logic: the radio hardware is normally switched off completely, and turned on only for the 100 ms in which a send event is triggered.</li>
+</ul>
+</li>
+<li><strong>Result</strong>: standby current fell off a cliff (16 mA → 3 mA).</li>
+</ul>
+<h3 id="Level-5-VRR-Deep-Sleep-Final"><a href="#Level-5-VRR-Deep-Sleep-Final" class="headerlink" title="Level 5: VRR &amp; Deep Sleep - Final"></a>Level 5: VRR &amp; Deep Sleep - Final</h3><ul>
+<li><strong>Key innovation</strong>: introduced DVFS (dynamic frequency scaling) and deep management of peripherals.</li>
+<li><strong>Implementation</strong>:<ul>
+<li>VRR engine: the system switches automatically between 5 Hz (standby) and 50 Hz (high rate) according to events, giving extreme power savings when quiet and silky-smooth response during interaction.</li>
+<li>All-in-One: refactored the driver layer to solve the embedded file system running out of space (OSError: 28).</li>
+<li>Sensor Deep Sleep: after every I2C exchange, a Power Down command is always sent to cut off the peripheral’s circuitry.</li>
+</ul>
+</li>
+</ul>
+<h2 id="Technical-highlights"><a href="#Technical-highlights" class="headerlink" title="Technical highlights"></a>Technical highlights</h2><ol>
+<li><p><strong>Software architecture</strong>: a non-blocking state machine (Non-blocking FSM) that completely abandons the traditional approach of blocking on peripherals with sleep(), in favour of one based on timestamps. The core ideas:</p>
+<ul>
+<li>Each tick only checks the difference between the current time and the start time.</li>
+<li>The actual cache update runs only when that difference exceeds the preset waiting period (WAIT_TIME).</li>
+<li>The main loop therefore never gets stuck, and the system stays responsive.</li>
+</ul>
+<p>(The original pseudocode in brief: if current_time - start_time &gt; WAIT_TIME, run update_cache(), meaning “only work when the time has come”.)</p>
+</li>
+<li><p><strong>Visual terminal (PC host software)</strong>: a companion monitoring script in Python + Matplotlib, mainly solving these problems:</p>
+<ul>
+<li><strong>Dynamic dual Y-axis plotting</strong>: handles the huge difference in scale between temperature (around 20°C) and light (around 1000 lux), avoiding overlapping curves or distorted proportions.</li>
+<li><strong>Data alignment queue</strong>: packets from different sensors arrive at slightly different times, so a queue aligns them by timestamp. The plotted data stays in sync, without errors or misalignment.</li>
+</ul>
+</li>
+</ol>
+<h2 id="Final-hardware-list"><a href="#Final-hardware-list" class="headerlink" title="Final hardware list"></a>Final hardware list</h2><ul>
+<li><strong>MCU</strong>: BBC Micro:bit V2 (nRF52833)</li>
+<li><strong>External sensors</strong>:<ul>
+<li><strong>Temp</strong>: DS18B20 (1-Wire interface, connected to P1)</li>
+<li><strong>Light</strong>: BH1750 (I²C interface)</li>
+<li><strong>Water</strong>: analogue resistive water level sensor (connected to P2)</li>
+</ul>
+</li>
+<li><strong>Output</strong>:<ul>
+<li>SSD1306 OLED display</li>
+<li>Serial monitor (for debugging and viewing data)</li>
+</ul>
+</li>
+</ul>
+<h2 id="Conclusion"><a href="#Conclusion" class="headerlink" title="Conclusion"></a>Conclusion</h2><p>This was really a small course project, but I was not satisfied with a simple sensor-reading program, so I did some extra hands-on work on <strong>scheduling strategies for embedded systems</strong>.</p>
+<p>From the simple delay mechanism of Level 2 to the variable rate (VRR) and deep sleep of Level 5, we succeeded in combining <strong>high performance</strong> with <strong>ultra-low power</strong> on the Micro:bit, an extremely constrained device with only <strong>128KB RAM</strong>.</p>
+<p>We looked for the best balance within the constraints. Even on low-end hardware, architectural design and power management can deliver better energy efficiency.</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Course-Projects/" class="category-chain-item">Course Projects</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Micro-bit/" class="print-no-link">#Micro:bit</a>
+      
+        <a href="/tags/Embedded/" class="print-no-link">#Embedded</a>
+      
+        <a href="/tags/Optimisation/" class="print-no-link">#Optimisation</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Improving the micro:bit Distributed Environmental Monitoring System</div>
+      <div>https://zihan-huang.github.io/2025/12/30/MicroBit-Improvements/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>December 30, 2025</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/10/29/mac-bluetooth/" title="Debugging a Full-Bluetooth Mac Workstation">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">Debugging a Full-Bluetooth Mac Workstation</span>
+                        <span class="visible-mobile">Previous</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2025/12/27/MicroBit/" title="Building a Distributed Environmental Monitoring System on micro:bit">
+                        <span class="hidden-mobile">Building a Distributed Environmental Monitoring System on micro:bit</span>
+                        <span class="visible-mobile">Next</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>

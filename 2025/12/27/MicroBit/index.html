@@ -1,0 +1,752 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="Building a low-power distributed environmental monitoring system on micro:bit V2: sensor drivers over I2C, radio communication between nodes, and the debugging log of a course project.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Building a Distributed Environmental Monitoring System on micro:bit">
+<meta property="og:url" content="https://zihan-huang.github.io/2025/12/27/MicroBit/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="Building a low-power distributed environmental monitoring system on micro:bit V2: sensor drivers over I2C, radio communication between nodes, and the debugging log of a course project.">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://zihan-huang.github.io/images/gear-model.svg">
+<meta property="article:published_time" content="2025-12-27T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:33:37.679Z">
+<meta property="article:author" content="Zihan Huang">
+<meta property="article:tag" content="Embedded">
+<meta property="article:tag" content="IoT">
+<meta property="article:tag" content="Micro:bit">
+<meta property="article:tag" content="Troubleshooting">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zihan-huang.github.io/images/gear-model.svg">
+  
+  
+  
+  <title>Building a Distributed Environmental Monitoring System on micro:bit - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                
+                <span>Home</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>Archives</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>About</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/zh/2025/12/27/MicroBit/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Building a Distributed Environmental Monitoring System on micro:bit</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2025-12-27 16:00" pubdate>
+          December 27, 2025 pm
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          1.6k words
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          7 mins
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Building a Distributed Environmental Monitoring System on micro:bit</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+  <p class="translation-note">Translated from Chinese by Claude. <a href="/zh/2025/12/27/MicroBit/" hreflang="zh-CN">Read the original (中文原文)</a></p>
+
+                <h2 id="Abstract"><a href="#Abstract" class="headerlink" title="Abstract"></a>Abstract</h2><blockquote>
+<p>This project set out to build a low-power distributed environmental monitoring system based on the <strong>Micro:bit V2</strong> (really just a small course project).</p>
+</blockquote>
+<p>Development went through two very different but closely linked phases:</p>
+<ol>
+<li><strong>The Hardware Purgatory</strong>: we ran into voltage conflicts, signal interference and one-wire timing faults. Working through the combinations (by brute force) exposed a common-ground problem and the P0 pin trap.</li>
+<li><strong>The Software Renaissance</strong>: we abandoned blocking code and introduced a non-blocking scheduling architecture, the <strong>“Gear Model”</strong> (perhaps not the most fitting metaphor, but that is where the inspiration came from; I’m not a mechanical engineering student, after all). It balances a fast 10 Hz response with 0.5 Hz sensor protection.</li>
+</ol>
+<hr>
+<h2 id="Part-1-Hardware-debugging"><a href="#Part-1-Hardware-debugging" class="headerlink" title="Part 1: Hardware debugging"></a>Part 1: Hardware debugging</h2><p><strong>— How we burnt out a sensor and learnt to read schematics</strong></p>
+<h3 id="1-1-Goals-and-hardware-selection"><a href="#1-1-Goals-and-hardware-selection" class="headerlink" title="1.1 Goals and hardware selection"></a>1.1 Goals and hardware selection</h3><p>Our goal was to build a weather station node that could monitor <strong>temperature, humidity, light and raindrops</strong>, and send the data back by radio.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Module</th>
+<th align="left">Model</th>
+<th align="left">Why we chose it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>Controller</strong></td>
+<td align="left">Micro:bit V2.0</td>
+<td align="left">Plenty of onboard resources, supports MicroPython.</td>
+</tr>
+<tr>
+<td align="left"><strong>Temperature and humidity</strong></td>
+<td align="left">DHT11</td>
+<td align="left">Cheap, but its strict timing requirements were the biggest challenge.</td>
+</tr>
+<tr>
+<td align="left"><strong>Raindrops</strong></td>
+<td align="left">MH-RD</td>
+<td align="left">Analogue voltage output, simple and intuitive.</td>
+</tr>
+<tr>
+<td align="left"><strong>Light</strong></td>
+<td align="left">BH1750 (I2C)</td>
+<td align="left">Outputs lux values directly, more accurate than a photoresistor.</td>
+</tr>
+<tr>
+<td align="left"><strong>Display</strong></td>
+<td align="left">SSD1306 OLED</td>
+<td align="left">I2C interface, enough room for several lines of data.</td>
+</tr>
+<tr>
+<td align="left"><strong>Power</strong></td>
+<td align="left">Lithium battery&#x2F;power bank</td>
+<td align="left">Portable, but brings the complexity of several coexisting voltage domains.</td>
+</tr>
+</tbody></table>
+<h3 id="1-2-The-DHT11’s-“silence”-and-“gibberish”-first-problems-with-the-temperature-and-humidity-sensor"><a href="#1-2-The-DHT11’s-“silence”-and-“gibberish”-first-problems-with-the-temperature-and-humidity-sensor" class="headerlink" title="1.2 The DHT11’s “silence” and “gibberish”: first problems with the temperature and humidity sensor"></a>1.2 The DHT11’s “silence” and “gibberish”: first problems with the temperature and humidity sensor</h3><h4 id="1-2-1-Choosing-the-supply-voltage"><a href="#1-2-1-Choosing-the-supply-voltage" class="headerlink" title="1.2.1 Choosing the supply voltage"></a>1.2.1 Choosing the supply voltage</h4><p>According to the datasheet, the DHT11’s recommended voltage is <strong>3.5V - 5.5V</strong>, while the Micro:bit’s logic level is <strong>3.3V</strong>. We made two attempts, and neither worked.</p>
+<ul>
+<li><strong>Attempt A (3.3V supply):</strong> failed. Losses along the wire left the actual voltage too low to drive the sensor.</li>
+<li><strong>Attempt B (5V from a power bank):</strong> the reading was still 0.</li>
+</ul>
+<p><strong>After digging deeper we found the cause: no common ground.</strong><br>The Micro:bit was powered by the computer’s USB port and the sensor by the power bank. Their GND potentials differed, so the signal could not be recognised.</p>
+<p><strong>Fix:</strong> use jumper wires to tie together the GND rails on both sides of the breadboard, giving the whole system a single reference potential.</p>
+<h4 id="1-2-2-The-strange-“660”-and-the-floating-pin"><a href="#1-2-2-The-strange-“660”-and-the-floating-pin" class="headerlink" title="1.2.2 The strange “660” and the floating pin"></a>1.2.2 The strange “660” and the floating pin</h4><p>While debugging the raindrop sensor, the serial monitor was stuck at <strong>around 660 (about 2.1V)</strong>. After ruling out other variables and asking an AI:</p>
+<blockquote>
+<p><strong>The truth: a floating pin</strong><br>The Micro:bit’s ADC pins have very high input impedance. When a pin is not connected, it picks up electromagnetic interference or leakage current like an antenna, and the reading drifts towards the middle.</p>
+</blockquote>
+<p>Once I understood this, I knew what it meant whenever I saw “660” again: <strong>the physical connection is broken</strong>.</p>
+<h4 id="1-2-3-The-P0-pin-trap-on-the-Micro-bit-V2"><a href="#1-2-3-The-P0-pin-trap-on-the-Micro-bit-V2" class="headerlink" title="1.2.3 The P0 pin trap on the Micro:bit V2"></a>1.2.3 The P0 pin trap on the Micro:bit V2</h4><p>To make the wiring easier, I once connected the DHT11 to <strong>P0</strong>, and could never read any data.</p>
+<ul>
+<li><strong>Cause:</strong> on the V2, the P0 pin is wired in parallel with the <strong>buzzer</strong>.</li>
+<li><strong>How it works:</strong> the buzzer circuit forms a <strong>low-pass filter</strong> that swallows the rising edges of the DHT11’s fast signal and distorts the waveform.</li>
+</ul>
+<p><strong>P0 is a no-go zone for high-speed digital sensors.</strong></p>
+<h3 id="1-3-What-we-learnt-from-hardware-debugging"><a href="#1-3-What-we-learnt-from-hardware-debugging" class="headerlink" title="1.3 What we learnt from hardware debugging"></a>1.3 What we learnt from hardware debugging</h3><ol>
+<li><strong>P0 is off limits</strong>: never connect timing-sensitive devices (DHT11, WS2812) to P0.</li>
+<li><strong>Common ground</strong>: a system with multiple power supplies must share a physical ground.</li>
+<li><strong>Floating pins</strong>: if you read a baffling fixed value (such as 660), check the wiring first and leave the code alone.</li>
+</ol>
+<hr>
+<h2 id="Part-2-Software-design"><a href="#Part-2-Software-design" class="headerlink" title="Part 2: Software design"></a>Part 2: Software design</h2><p><strong>— The “Gear Model” and an energy-saving architecture</strong></p>
+<h3 id="2-1-Requirements"><a href="#2-1-Requirements" class="headerlink" title="2.1 Requirements"></a>2.1 Requirements</h3><p>We had to satisfy all of these at once:</p>
+<ol>
+<li><strong>Fast response</strong>: OLED feedback delay &lt; 0.1 s (10 Hz).</li>
+<li><strong>Sensor protection</strong>: DHT11 sampling rate &lt; 1 Hz (to avoid overheating and lock-ups).</li>
+<li><strong>Energy saving</strong>: turn the OLED off automatically after 2 seconds of inactivity; when values have not changed, do not transmit by radio or light up the OLED.</li>
+</ol>
+<p>With a simple <code>sleep(2000)</code>, the system would stutter and the sampling rate would fall short. Running flat out, the sensors would waste power or even fail.</p>
+<h3 id="2-2-Core-architecture-the-“Gear-Model”"><a href="#2-2-Core-architecture-the-“Gear-Model”" class="headerlink" title="2.2 Core architecture: the “Gear Model”"></a>2.2 Core architecture: the “Gear Model”</h3><p>I came up with a non-blocking, time-sliced round-robin architecture. The main loop <code>while True</code> is treated as a fast-spinning <strong>main shaft</strong>, and each module is a <strong>gear</strong> with a different ratio.</p>
+<ul>
+<li>⚙️ <strong>Main shaft (10 Hz)</strong>: the power source, idling at full speed and watching for sudden events.</li>
+<li>⚙️ <strong>Small first-stage gear (light&#x2F;rain, 1:1)</strong>: measures once per turn of the shaft, for <strong>zero delay</strong>.</li>
+<li>⚙️ <strong>Large second-stage gear (DHT11, 1:20)</strong>: engages once every 2000 ms, protecting the slow sensor.</li>
+<li>⚙️ <strong>Delayed clutch gear (OLED)</strong>: triggered by a countdown, and disengages as soon as it is done.</li>
+<li>⚙️ <strong>Independent background gear (heartbeat LED, 1:30)</strong>: blinks every 3000 ms to show that the system is alive.</li>
+</ul>
+<h3 id="2-3-A-close-look-at-the-code"><a href="#2-3-A-close-look-at-the-code" class="headerlink" title="2.3 A close look at the code"></a>2.3 A close look at the code</h3><figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br></pre></td><td class="code"><pre><code class="hljs python"><span class="hljs-comment"># Initialise timers</span><br>now = <span class="hljs-number">0</span>                <span class="hljs-comment"># shared gear</span><br>last_dht_time = <span class="hljs-number">0</span>      <span class="hljs-comment"># DHT11 gear</span><br>last_heartbeat = <span class="hljs-number">0</span>     <span class="hljs-comment"># heartbeat gear</span><br>oled_off_time = <span class="hljs-number">0</span>      <span class="hljs-comment"># screen-off countdown</span><br>is_oled_on = <span class="hljs-literal">False</span><br><br><span class="hljs-keyword">while</span> <span class="hljs-literal">True</span>:<br>        <span class="hljs-keyword">try</span>:<br>            now = running_time()<br>        <br>            <span class="hljs-comment"># Fast gear (every turn): light and raindrops</span><br>            lux_val = my_light.read()<br>            rain_val = my_water.read()<br>        <br>            <span class="hljs-comment"># Slow gear (once every 2 s): DHT11</span><br>            <span class="hljs-keyword">if</span> now - last_dht_time &gt; <span class="hljs-number">2000</span>:<br>                t, h = my_dht.read()<br>                <span class="hljs-comment"># Update the cache only on a valid reading; otherwise keep the last one. On error use the onboard temperature</span><br>                <span class="hljs-keyword">if</span> t != <span class="hljs-number">0</span> <span class="hljs-keyword">or</span> h != <span class="hljs-number">0</span>:<br>                    current_temp = t<br>                    current_hum = h<br>                <span class="hljs-keyword">elif</span> current_temp == <span class="hljs-number">0</span>:<br>                    current_temp = temperature()<br>            <br>                last_dht_time = now <span class="hljs-comment"># reset the timer</span><br>        <br>            temp = current_temp<br>            hum = current_hum<br><br>            <span class="hljs-comment"># Change detection gear</span><br>            change_lux  = <span class="hljs-built_in">abs</span>(lux_val - last_lux) &gt; TH_LUX<br>            change_rain = <span class="hljs-built_in">abs</span>(rain_val - last_rain) &gt; TH_RAIN<br>            change_temp = <span class="hljs-built_in">abs</span>(temp - last_temp) &gt; TH_TEMP<br>            change_hum  = <span class="hljs-built_in">abs</span>(hum - last_hum) &gt; TH_HUM<br>        <br>            <span class="hljs-comment"># Send if anything changed</span><br>            <span class="hljs-keyword">if</span> change_lux <span class="hljs-keyword">or</span> change_rain <span class="hljs-keyword">or</span> change_temp <span class="hljs-keyword">or</span> change_hum:<br>            <br>                <span class="hljs-comment"># Build the packet</span><br>                <span class="hljs-comment"># Send it three times to make sure it arrives</span><br>                <span class="hljs-comment"># Wake the OLED</span><br>                ...<br>                <span class="hljs-comment"># Turn off after 2 seconds</span><br>                oled_off_time = now + <span class="hljs-number">2000</span><br>                is_oled_on = <span class="hljs-literal">True</span><br>                <span class="hljs-comment"># Update the baseline values</span><br><br>            <span class="hljs-comment"># OLED auto-off gear (off after 2 s without changes)</span><br>            <span class="hljs-keyword">if</span> is_oled_on <span class="hljs-keyword">and</span> now &gt; oled_off_time:<br>                oled.fill(<span class="hljs-number">0</span>)<br>                oled.show()<br>                set_oled_power(oled, <span class="hljs-literal">False</span>)<br>                is_oled_on = <span class="hljs-literal">False</span><br>        <br>            <span class="hljs-comment"># Heartbeat gear (once every 3 s)</span><br>            <span class="hljs-keyword">if</span> now - last_heartbeat &gt; <span class="hljs-number">3000</span>:<br>                display.on()<br>                display.set_pixel(<span class="hljs-number">2</span>, <span class="hljs-number">2</span>, <span class="hljs-number">5</span>) <br>                sleep(<span class="hljs-number">100</span>)<br>                display.clear()<br>                display.off()<br>                last_heartbeat = now<br>        <br>            <span class="hljs-comment"># Main loop delay</span><br>            sleep(<span class="hljs-number">500</span>)<br></code></pre></td></tr></table></figure>
+
+<p>Here is a diagram, drawn by Claude. Gear sizes are not to scale.</p>
+<img src="/images/gear-model.svg" srcset="/img/loading.gif" lazyload alt="The Gear Model: one main shaft drives the light/rain, DHT11 and heartbeat gears; a change check closes a clutch that drives the radio and OLED" width="100%" style="display: block; margin: 0 auto;">
+
+<h3 id="2-4-Energy-savings-and-engineering-value"><a href="#2-4-Energy-savings-and-engineering-value" class="headerlink" title="2.4 Energy savings and engineering value"></a>2.4 Energy savings and engineering value</h3><p>With this architecture we achieved genuine <strong>“compute on demand”</strong>:</p>
+<ul>
+<li><strong>Radio savings</strong>: it transmits only when the environment changes. During quiet periods the radio is on standby and draws very little power, which also greatly reduces congestion on the wireless channel.</li>
+<li><strong>Display savings</strong>: the OLED lights up only during interaction. It is dark and asleep more than 50% of the time in demos and 90% of the time in practical use, extending both screen life and battery life.</li>
+<li><strong>Sensor savings</strong>: the DHT11 works at a low frequency, avoiding wasted power and self-heating.</li>
+</ul>
+<blockquote>
+<p>This architecture is not limited to the Micro:bit. It is also a useful reference for other single-threaded, resource-constrained embedded systems.</p>
+</blockquote>
+<hr>
+<h2 id="Part-3-Final-result-and-system-status"><a href="#Part-3-Final-result-and-system-status" class="headerlink" title="Part 3: Final result and system status"></a>Part 3: Final result and system status</h2><p>After a deep rework of both hardware and software, the system is now stable enough for demonstrations.</p>
+<h3 id="3-1-Hardware-connections"><a href="#3-1-Hardware-connections" class="headerlink" title="3.1 Hardware connections"></a>3.1 Hardware connections</h3><div class="note note-success">
+            <p>The wiring we finally settled on avoids every hardware trap we know of:</p>
+          </div>
+
+<ul>
+<li><strong>P1</strong>: <strong>DHT11 Data</strong> (5V supply + common ground). Avoids interference from the P0 buzzer and uses 5V to drive the signal more strongly.</li>
+<li><strong>P2</strong>: <strong>Raindrop sensor AO</strong> (5V supply + common ground). Uses the remaining analogue pin. The Micro:bit’s ADC can only read up to 3.3V, but that is enough to tell “dry” from “wet” in a demo.</li>
+<li><strong>P19&#x2F;P20</strong>: <strong>I2C bus</strong> (OLED + BH1750). Standard I2C interface with several devices in parallel.</li>
+<li><strong>P0</strong>: <strong>Left floating</strong> (no sensor attached).</li>
+</ul>
+<h3 id="3-2-Software-list"><a href="#3-2-Software-list" class="headerlink" title="3.2 Software list"></a>3.2 Software list</h3><ul>
+<li><code>main.py</code>: the core scheduler, implementing the Gear Model.</li>
+<li><code>dht11.py</code>: a rigorous driver with checksum verification, so that the data can be trusted.</li>
+<li><code>light.py</code>: an energy-saving driver using the 0x20 one-shot measurement mode.</li>
+<li><code>water.py</code>: a basic driver for reading analogue values.</li>
+<li><code>ssd1306.py</code>: a screen driver with a compatibility layer and built-in font, which fixed garbled and upside-down output.</li>
+</ul>
+<hr>
+<h2 id="Part-4-Looking-ahead"><a href="#Part-4-Looking-ahead" class="headerlink" title="Part 4: Looking ahead"></a>Part 4: Looking ahead</h2><p>The system runs stably, but there is still room to improve <strong>energy saving</strong> and <strong>sensor lifespan</strong>.</p>
+<h3 id="The-ultimate-approach-to-sensor-power-management-dynamic-supply-from-GPIO"><a href="#The-ultimate-approach-to-sensor-power-management-dynamic-supply-from-GPIO" class="headerlink" title="The ultimate approach to sensor power management: dynamic supply from GPIO"></a>The ultimate approach to sensor power management: dynamic supply from GPIO</h3><h4 id="1-Current-pain-points"><a href="#1-Current-pain-points" class="headerlink" title="1. Current pain points"></a>1. Current pain points</h4><p>The raindrop sensor (MH-RD) currently runs on an <strong>always-on 5V supply</strong>.</p>
+<ul>
+<li><strong>Energy</strong>: as a resistive load, it draws current every moment it is connected to power.</li>
+<li><strong>Lifespan</strong>: the most serious problem is <strong>electrochemical corrosion</strong>. When there is water on the sensing board and it stays powered, it forms a tiny electrolytic cell that speeds up the oxidation and peeling of the plated contacts.</li>
+</ul>
+<h4 id="2-Proposed-solution"><a href="#2-Proposed-solution" class="headerlink" title="2. Proposed solution"></a>2. Proposed solution</h4><p>We plan to introduce <strong>dynamic power supply from GPIO</strong>.</p>
+<div class="note note-info">
+            <p><strong>Principle and logic flow:</strong><br>Use a spare GPIO pin on the Micro:bit (such as P8) as the positive supply, instead of connecting straight to the power rail.</p><ol><li><strong>Normally</strong>: P8 outputs <strong>low (0V)</strong>. The sensor is unpowered, consumption is 0, and the electrochemical reaction stops completely.</li><li><strong>At the moment of sampling</strong>:<ul><li><code>pin8.write_digital(1)</code> (power on)</li><li><code>sleep(10)</code> (wait for the electric field to settle)</li><li><code>val = pin2.read_analog()</code> (read the data)</li><li><code>pin8.write_digital(0)</code> (power off)</li></ul></li></ol>
+          </div>
+
+<p><strong>Expected benefits:</strong></p>
+<ul>
+<li>Sensor power consumption down by <strong>99%</strong> (from drawing power 24 hours a day to a few seconds a day).</li>
+<li>Probe lifespan extended <strong>5-10 times</strong> (from a few weeks to several months or even years).</li>
+</ul>
+<p><strong>The catch in practice:</strong></p>
+<ul>
+<li>Why not do it this time? Because the micro:bit’s GPIO outputs 3.3V, which does not meet the raindrop sensor’s needs.</li>
+</ul>
+<hr>
+<h2 id="Closing"><a href="#Closing" class="headerlink" title="Closing"></a>Closing</h2><p>Going from lighting a single LED to building an IoT node with task scheduling, power management and wireless communication has deepened my understanding of how computer systems work and improved my practical grounding in electronic engineering.</p>
+<h2 id="Code"><a href="#Code" class="headerlink" title="Code"></a>Code</h2><p>The full code is in the <a target="_blank" rel="noopener" href="https://github.com/ToxicH3104/Mu_code">GitHub repository</a>, which holds the Level 5 version from the <a href="/2025/12/30/MicroBit-Improvements/">follow-up post</a>.</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Course-Projects/" class="category-chain-item">Course Projects</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Micro-bit/" class="print-no-link">#Micro:bit</a>
+      
+        <a href="/tags/Embedded/" class="print-no-link">#Embedded</a>
+      
+        <a href="/tags/Troubleshooting/" class="print-no-link">#Troubleshooting</a>
+      
+        <a href="/tags/IoT/" class="print-no-link">#IoT</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Building a Distributed Environmental Monitoring System on micro:bit</div>
+      <div>https://zihan-huang.github.io/2025/12/27/MicroBit/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>December 27, 2025</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2025/12/30/MicroBit-Improvements/" title="Improving the micro:bit Distributed Environmental Monitoring System">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">Improving the micro:bit Distributed Environmental Monitoring System</span>
+                        <span class="visible-mobile">Previous</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>

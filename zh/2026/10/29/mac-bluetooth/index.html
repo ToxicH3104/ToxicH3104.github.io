@@ -1,0 +1,911 @@
+
+
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="为了在 Mac 上实现全蓝牙办公，从 bluetoothd 日志里逐层排查音频断续和鼠标卡顿：隔空投送残留扫描、键盘每 5.025 秒一次的参数重试、耳机的双设备连接，并用三副耳机做了对照。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mac全蓝牙办公排障">
+<meta property="og:url" content="https://zihan-huang.github.io/zh/2026/10/29/mac-bluetooth/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="为了在 Mac 上实现全蓝牙办公，从 bluetoothd 日志里逐层排查音频断续和鼠标卡顿：隔空投送残留扫描、键盘每 5.025 秒一次的参数重试、耳机的双设备连接，并用三副耳机做了对照。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-10-28T16:12:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:18:35.554Z">
+<meta property="article:author" content="Zihan Huang">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>Mac全蓝牙办公排障 - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/zh/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/zh/" target="_self">
+                
+                <span>首页</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>归档</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>关于</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/2026/10/29/mac-bluetooth/" lang="en" hreflang="en">English</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Mac全蓝牙办公排障</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-10-29 00:12" pubdate>
+          2026年10月29日 凌晨
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          5.7k 字
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          10 分钟
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Mac全蓝牙办公排障</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+                <blockquote>
+<p><strong>English abstract — Debugging a Full-Bluetooth Mac Workstation.</strong> Connecting a headset, phone, mouse and keyboard to a MacBook Air over Bluetooth alone produced broken audio and a lagging mouse, while another headset stayed stable. Reading bluetoothd logs and running controlled comparisons isolated three stacked causes: residual AirDrop scanning, a keyboard retrying rejected connection parameters every 5.025 seconds, and a headset dual-device connection left enabled.</p>
+</blockquote>
+<h2 id="摘要"><a href="#摘要" class="headerlink" title="摘要"></a>摘要</h2><blockquote>
+<p>为了在 Mac 上实现「全蓝牙」办公，意外抓出了华硕固件 Bug，最后意识到Apple的生态优势。</p>
+<p>华为 FreeClip 2 和三星 Buds2 Pro 在这台 Mac 上的重传底噪是同一量级。卡顿问题是因为没关干净的隔空投送扫描、ROG 夜魔 X 被拒后每 5.025 秒一次的参数重试，以及 FreeClip 2 仍开着的双设备连接（主要）叠在一起。AirPods Pro 2 连上之后，日志里多出私有 AAC-ELD 和动态延迟这组只在自家耳机上出现的配置。</p>
+</blockquote>
+<h2 id="设想，以及一记闷棍"><a href="#设想，以及一记闷棍" class="headerlink" title="设想，以及一记闷棍"></a>设想，以及一记闷棍</h2><p><strong>—— 不插接收器，也不拖扩展坞</strong></p>
+<p>作为一个强迫症桌面党，我对「拖着一根扩展坞尾巴」表示不满。在mba上想要实现，便是一套纯粹的全蓝牙。</p>
+<table>
+<thead>
+<tr>
+<th align="left">角色</th>
+<th align="left">设备</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">电脑</td>
+<td align="left">MacBook Air</td>
+</tr>
+<tr>
+<td align="left">手机</td>
+<td align="left">三星 S24+（SM-S9260）</td>
+</tr>
+<tr>
+<td align="left">耳机</td>
+<td align="left">华为 FreeClip 2</td>
+</tr>
+<tr>
+<td align="left">对照耳机</td>
+<td align="left">三星 Buds2 Pro</td>
+</tr>
+<tr>
+<td align="left">对照耳机</td>
+<td align="left">AirPods Pro 2</td>
+</tr>
+<tr>
+<td align="left">鼠标</td>
+<td align="left">迈从 M7 Pro</td>
+</tr>
+<tr>
+<td align="left">键盘</td>
+<td align="left">ROG 夜魔 X（Azoth X）</td>
+</tr>
+</tbody></table>
+<p>这套装备同时连上 MacBook Air 之后，现实结结实实给了一记闷棍。</p>
+<p><strong>双设备连接（同时连 Mac 和手机）。</strong> 三星手机放在一旁完全静音，没有任何音频输出，Mac 端的耳机声音还是会疯狂断续、碎裂，完全不可用。</p>
+<p><strong>只连电脑，但没有在 App 里关掉双设备开关。</strong> 只要耳机在播放音频，蓝牙鼠标就会偶发地像在泥潭里滑冰：跳帧、漂移。节奏也很怪。刚开始用的前 20 分钟往往相安无事，一旦某个时刻触发卡顿，就陷入持续性的死锁，中间只有几秒钟能恢复，直到我受不了放弃。</p>
+<p>同样的日常习惯，手头另一副三星 Buds2 Pro 却从来没出过这个问题。</p>
+<p>我怀疑过是不是买到了华为的品控残次品。为了寻找问题，我从终端看 macOS 蓝牙协议栈和log。</p>
+<hr>
+<h2 id="阶段一：清理系统底噪"><a href="#阶段一：清理系统底噪" class="headerlink" title="阶段一：清理系统底噪"></a>阶段一：清理系统底噪</h2><p><strong>—— 干掉「假关闭」的隔空投送</strong></p>
+<p>排查的第一步是无线信号强度（RSSI）和系统后台干扰。</p>
+<h3 id="1-1-新版-macOS-把-RSSI-藏起来了"><a href="#1-1-新版-macOS-把-RSSI-藏起来了" class="headerlink" title="1.1 新版 macOS 把 RSSI 藏起来了"></a>1.1 新版 macOS 把 RSSI 藏起来了</h3><p>Sonoma &#x2F; Sequoia 有个小坑：顶部菜单栏里按住 Option 再点蓝牙图标，已经看不到 RSSI。<code>system_profiler SPBluetoothDataType</code> 里，BLE 设备的静态 RSSI 字段也被砍了。中文系统下，原来的 <code>Name:</code> 变成了 <code>名称:</code>，直接 <code>grep &quot;Name:&quot;</code> 没有任何反应。</p>
+<p>卡顿如果刚刚发生过，可以用历史日志回溯 5 分钟：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> show --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --last 5m --info<br></code></pre></td></tr></table></figure>
+
+<p>实时看的话，绕过表层 UI，直接听 <code>bluetoothd</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> stream --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --info | grep -Ei <span class="hljs-string">&quot;drop|underrun|stall|hid|flush|retry|a2dp|throttle|interval&quot;</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="1-2-控制中心关了，扫描还在"><a href="#1-2-控制中心关了，扫描还在" class="headerlink" title="1.2 控制中心关了，扫描还在"></a>1.2 控制中心关了，扫描还在</h3><p>日志一滚，先露出系统后台的暗箭：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">21:13:28.987 bluetoothd: (CoreUtils) [com.apple.bluetooth:CBStackBLEScanner] Scan start: rescan ... DsTy &lt;AirDrop, MacMigrate&gt;, ScreenOn yes, 30/300 ms (10%)<br>21:13:28.988 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Received &#x27;start UnspecifiedUnspecified SharingAirDrop scan&#x27; request ... on 1M PHY scan timing 30/300<br></code></pre></td></tr></table></figure>
+
+<p>控制中心里的隔空投送早就设成了「没有人」，底层还是在扫。21:13:28 和 21:13:49 各有一次，大约每 20 秒一轮，每轮 30 毫秒，占空比 10%。</p>
+<blockquote>
+<p>控制中心里的「隔空投送：没有人」只关掉了对外接收可见性。<code>sharingd</code> 会不会去用蓝牙天线，看的是另一处开关。</p>
+</blockquote>
+<p>系统设置 → 通用 → 隔空投送与接力。下面三项还亮着的时候，<code>sharingd</code> 会持续占用 2.4 GHz 蓝牙天线，在 37&#x2F;38&#x2F;39 广播信道上扫周围设备：</p>
+<ul>
+<li><strong>允许在这台 Mac 和 iCloud 设备之间使用「接力」</strong></li>
+<li><strong>隔空播放接收器</strong></li>
+<li><strong>iPhone 小组件</strong></li>
+</ul>
+<div class="note note-warning">
+            <p>这三项拨灰之后，后续抓包里 <code>CBStackBLEScanner</code> 不再出现。后台每 20 秒把天线切走 30 ms 的近场探查没了。</p>
+          </div>
+
+<hr>
+<h2 id="阶段二：华硕键盘每-5-025-秒的信令轰炸"><a href="#阶段二：华硕键盘每-5-025-秒的信令轰炸" class="headerlink" title="阶段二：华硕键盘每 5.025 秒的信令轰炸"></a>阶段二：华硕键盘每 5.025 秒的信令轰炸</h2><p><strong>—— 被拒绝以后，睡 5 秒，再申请一次</strong></p>
+<p>同一份日志里，有一个报错整齐得令人发指。每隔 5.025 秒，准时刷出一组：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is VID(0xb05) / PID(0x1c27)<br>21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.HID] macLeDeviceConnectionParameterOverrideByPeer: don&#x27;t allow LE Connection(default) Parameter Override by Peer, appearanceValue(0x3c1)<br>21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] Rejecting following parameters: min=6, max=6, lat=30, mul=200, cel=4, preferredLowLatencyInterval=0<br></code></pre></td></tr></table></figure>
+
+<p>时间戳是 21:13:22.780、21:13:27.805、21:13:32.830、21:13:37.854、21:13:42.879、21:13:47.904、21:13:52.929……间隔稳定在 5.025 秒。</p>
+<h3 id="2-1-这几行在说什么"><a href="#2-1-这几行在说什么" class="headerlink" title="2.1 这几行在说什么"></a>2.1 这几行在说什么</h3><p>对照蓝牙 HID 的约定，现场可以还原出来：</p>
+<table>
+<thead>
+<tr>
+<th align="left">日志</th>
+<th align="left">含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>appearanceValue(0x3c1)</code></td>
+<td align="left">键盘。这台是 ROG AZOTH X，VID <code>0x0B05</code>，PID <code>0x1C27</code></td>
+</tr>
+<tr>
+<td align="left"><code>min=6, max=6</code></td>
+<td align="left">连接间隔 6 × 1.25 ms &#x3D; 7.5 ms。苹果配件规则里，间隔至少 15 ms，带 BLE HID 时最低可以到 11.25 ms。7.5 ms 低于这两档</td>
+</tr>
+<tr>
+<td align="left"><code>Rejecting following parameters</code></td>
+<td align="left">macOS 拒绝了这次更新。申请间隔 6 的键盘都会碰到这行，不单是这一台</td>
+</tr>
+<tr>
+<td align="left"><code>appearanceValue(0x3c2)</code></td>
+<td align="left">鼠标。后续日志是 <code>allow LE Connection(Pointing) Parameter Override by Peer</code>。键盘这条写的是 don’t allow</td>
+</tr>
+</tbody></table>
+<p>被拒之后，这台夜魔 X 没有停在主机给的参数上。从 21:13:22.780 起，同一组拒绝每隔 5.025 秒再出现一次，连接保持着。别的键盘被拒之后，有的是几分钟断一次。这里多出来的是这条不断开的重复申请。</p>
+<div class="note note-danger">
+            <p>Mac 模式和最新固件都没有碰到这段逻辑。所谓 Mac 模式，只是在按键矩阵层把 Win 和 Alt 对调成 Command 和 Option。键盘从休眠里被唤醒之后，这组 5.025 秒一次的重试会一直打在 Mac 的控制通道上。</p>
+          </div>
+
+<h3 id="2-2-确认过：不是没切到-Mac-模式"><a href="#2-2-确认过：不是没切到-Mac-模式" class="headerlink" title="2.2 确认过：不是没切到 Mac 模式"></a>2.2 确认过：不是没切到 Mac 模式</h3><p>固件也刷到了当时的最新版本。协议栈那段重试还在。</p>
+<h3 id="2-3-鼠标先缓过来，耳机没有"><a href="#2-3-鼠标先缓过来，耳机没有" class="headerlink" title="2.3 鼠标先缓过来，耳机没有"></a>2.3 鼠标先缓过来，耳机没有</h3><p>清掉接力 &#x2F; 隔空播放的 30 ms 扫描，并且重新配对之后，迈从 M7 Pro 的卡顿明显减轻。这只鼠标走的是瑞昱方案（<code>RTKBeeFirmwareRev</code>），缓冲队列比较小，控制通道被周期性地打断时，它最先表现出来。</p>
+<p>耳机没有一起好。换成别的键盘，或者仍处在双设备模式下，音频卡顿还在。键盘这条线是真问题，但它不是耳机的终点。</p>
+<hr>
+<h2 id="阶段三：音频链路上的两个陷阱"><a href="#阶段三：音频链路上的两个陷阱" class="headerlink" title="阶段三：音频链路上的两个陷阱"></a>阶段三：音频链路上的两个陷阱</h2><p><strong>—— 手机关机，不等于双连接关了；拨掉鼠标电源，会招来 6 秒满载扫描</strong></p>
+<p>接下来看 A2DP 的 <code>LinkQualityReport</code>。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> stream --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --info | grep -Ei <span class="hljs-string">&quot;Rejecting|Override|LinkQualityReport&quot;</span><br></code></pre></td></tr></table></figure>
+
+<div class="note note-info">
+            <p>排查时我被建议执行 <code>sudo defaults write bluetoothaudiod</code> 去压低音频比特池，以及 <code>sudo pkill bluetoothd</code>。两条都没有跑。Bitpool 是 SBC 的参数，不是 AAC 的参数；<code>bluetoothaudiod</code> 相关写法在重写过的新版 macOS 蓝牙栈上已经废弃。强杀 <code>bluetoothd</code> 还会让软硬件状态机失步。买旗舰耳机不是为了听低码率收音机。</p>
+          </div>
+
+<h3 id="3-1-陷阱一：手机关机，耳机还在找手机"><a href="#3-1-陷阱一：手机关机，耳机还在找手机" class="headerlink" title="3.1 陷阱一：手机关机，耳机还在找手机"></a>3.1 陷阱一：手机关机，耳机还在找手机</h3><p>第一波质量报告和「信号不好」对不上：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">A2DP LinkQualityReport: Handle = 20 ReTx = 30.3% ( 30 / 99), NAK = 0, NoSync = 30, TxPwr = 8 dBm, RSSI = -45, &#123;50,75,90&#125;th Noise = &#123; -95, -94, -94&#125; for 33 ch, 2EDR pkts = 88, 3EDRTx pkts = 0 ... rate = 192 kbps<br></code></pre></td></tr></table></figure>
+
+<p>这一段里，重传率在 14%～30.3% 之间。字段分开看：</p>
+<ul>
+<li><strong>RSSI &#x3D; -44 ～ -45 dBm，底噪 -95 dBm。</strong> 物理信号很好，不是遮挡把信号吃掉了。</li>
+<li><strong>NAK &#x3D; 0。</strong> 这次重传不是 CRC 失败之后的 NAK。</li>
+<li><strong>NoSync 和 ReTx 数量相同。</strong> 每一次重传都对应一次没检测到同步字，耳机没有在该时隙给出有效应答。不寻呼第二台设备的音箱也会打出同样的组合，所以这两格单独还不能证明耳机去寻呼了。</li>
+</ul>
+<p>做这次测试的时候，三星手机是彻底关机的。只要「智慧生活」里的双设备连接还开着，这种缺席还在。把开关关掉之后，它才停。</p>
+<blockquote>
+<p>「手机关机」不等于「耳机关上了双设备连接」。开关还开着时，耳机仍把第二台设备当成异常掉线，周期性地离开 Mac 的音频时隙。寻呼的证据是这个开关，不是 NAK 和 NoSync 这两格本身。</p>
+</blockquote>
+<h3 id="3-2-陷阱二：拨掉鼠标电源，重传反而更高"><a href="#3-2-陷阱二：拨掉鼠标电源，重传反而更高" class="headerlink" title="3.2 陷阱二：拨掉鼠标电源，重传反而更高"></a>3.2 陷阱二：拨掉鼠标电源，重传反而更高</h3><p>手机重新开机之后，我在智慧生活里关掉了 FreeClip 2 的双设备连接。为了看纯耳机，抓包中途直接拨了鼠标底部的电源，几秒后再打开。</p>
+<p>耳机重传率没有下降。关掉鼠标的那几秒里，它从 7.4% 升到了 33.0%。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">22:05:26.031 bluetoothd: [com.apple.bluetooth:Server.Coex] WCMBTLeConnect(-&gt;) kWCMWiFiStateActualBtDc_30_30(0x30) ... Duration:5999ms<br></code></pre></td></tr></table></figure>
+
+<blockquote>
+<p>直接拨掉已经配对的 BLE 鼠标（或者后台重连白名单里还有没连上的外设 UUID），macOS 会把这当成「重要外设失联」。无线共存模块（WCM）立刻进入 <code>BtDc_30_30</code>：扫描窗口 30 ms、扫描间隔 30 ms，占空比 100%，持续 5999 ms。这 6 秒会把耳机的音频应答窗口冲开。</p>
+</blockquote>
+<p>键鼠重新打开电源以后，往往不到 3 秒就能连上，也是同一套机制的另一面：外设用高占空比定向广播，Mac 用 30 ms 间隔守着，重连握手的 1～3 秒里会短暂占住信道。</p>
+<p>要看「只有耳机」的状态，应该在系统设置里把键鼠断开，而不是在抓包中途拨电源。</p>
+<hr>
+<h2 id="阶段四：孤立实验，和一套听起来完整的冤案"><a href="#阶段四：孤立实验，和一套听起来完整的冤案" class="headerlink" title="阶段四：孤立实验，和一套听起来完整的冤案"></a>阶段四：孤立实验，和一套听起来完整的冤案</h2><p><strong>—— 硬件支持 3-EDR，日志里却几乎看不到它</strong></p>
+<p>吸取前面两个陷阱之后，实验条件收紧了：</p>
+<ol>
+<li>在 macOS 系统设置里断开所有蓝牙键鼠，避免紧急寻回扫描。全程用 MacBook 自带键盘和触控板。</li>
+<li>在华为 App 里关掉「双设备连接」。</li>
+<li>连 FreeClip 2 的「左右耳自适应识别」也关掉，让它变成固定左右耳。</li>
+</ol>
+<p>纯净单连下，FreeClip 2 仍有 12%～38.2% 的 NoSync 重传。自适应跳频（AFH）的可用信道还会在 1 秒内塌下去：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">22:32:53.082 A2DP LinkQualityReport: Handle = 14 ReTx = 22.8% (13/57), NAK = 0, NoSync = 13, RSSI = -41 ... for 65 ch, 2EDR pkts = 40, 3EDRTx pkts = 0<br>22:32:54.084 A2DP LinkQualityReport: Handle = 14 ReTx = 20.0% (11/55), NAK = 0, NoSync = 11, RSSI = -41 ... for 23 ch, 2EDR pkts = 43, 3EDRTx pkts = 0<br>22:32:57.103 A2DP LinkQualityReport: Handle = 14 ReTx = 38.2% (26/68), NAK = 0, NoSync = 26, RSSI = -42 ... for 23 ch, 2EDR pkts = 0,  3EDRTx pkts = 0<br>22:33:05.160 A2DP LinkQualityReport: Handle = 14 ReTx = 31.7% (20/63), NAK = 0, NoSync = 20, RSSI = -44 ... for 22 ch, 2EDR pkts = 0,  3EDRTx pkts = 0<br></code></pre></td></tr></table></figure>
+
+<p>多设备并发时也是同一类画面。21:55:36 的报告是 <code>ReTx = 20.5% (23 / 112)</code>，<code>2EDR pkts = 112</code>，<code>3EDRTx pkts = 0</code>。112 个包全部走 2 Mbps 的 2-EDR（π&#x2F;4-DQPSK），没有走空中占用更短的 3 Mbps 3-EDR（8DPSK）。</p>
+<h3 id="4-1-耳机报上来的特性：3-EDR-是支持的"><a href="#4-1-耳机报上来的特性：3-EDR-是支持的" class="headerlink" title="4.1 耳机报上来的特性：3-EDR 是支持的"></a>4.1 耳机报上来的特性：3-EDR 是支持的</h3><p>为了确认是不是硬件本身没有 3-EDR，我用三星 S24+（SM-S9260）连上 FreeClip 2，在开发者选项里打开「蓝牙 HCI 信息收集日志（HCI Snoop Log）」。手机没有 Root，<code>adb pull /data/misc/bluetooth/logs/btsnoop_hci.log</code> 会因为没有读权限被拒绝。我改从安卓蓝牙协议栈的缓存里把耳机上报的 LMP 事件拿出来，用 Wireshark 打开。</p>
+<p>过滤条件是 <code>bthci_evt.code == 0x0b</code>（Read Remote Supported Features Complete）。当时连着的 HUAWEI FreeClip 2，句柄 <code>0x0004</code>，地址 <code>c0:e5:79:55:2a:e1</code>，特征掩码如下：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">Page 0 特征掩码: BF FE 4F FE DB FF 5B 87<br>Page 1 扩展特性: 03 00 00 00 00 00 00 00<br>Page 2 扩展特性: 30 0B 00 00 00 00 00 00<br></code></pre></td></tr></table></figure>
+
+<p>对照《Bluetooth Core Specification》Vol 2, Part C，Page 0 里和 EDR 直接相关的几位是：</p>
+<table>
+<thead>
+<tr>
+<th align="left">特性</th>
+<th align="left">位置</th>
+<th align="left">抓取结果</th>
+<th align="left">含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">EDR 2 Mbps mode（2-DH1&#x2F;3&#x2F;5）</td>
+<td align="left">Byte 3（<code>0xFE</code>）, Bit 1</td>
+<td align="left">1</td>
+<td align="left">支持 2-EDR</td>
+</tr>
+<tr>
+<td align="left">EDR 3 Mbps mode（3-DH1&#x2F;3&#x2F;5）</td>
+<td align="left">Byte 3（<code>0xFE</code>）, Bit 2</td>
+<td align="left">1</td>
+<td align="left">支持 3-EDR（8DPSK）</td>
+</tr>
+<tr>
+<td align="left">3-slot EDR ACL packets</td>
+<td align="left">Byte 4（<code>0xDB</code>）, Bit 7</td>
+<td align="left">1</td>
+<td align="left">支持 3 时隙长包</td>
+</tr>
+<tr>
+<td align="left">5-slot EDR ACL packets</td>
+<td align="left">Byte 5（<code>0xFF</code>）, Bit 0</td>
+<td align="left">1</td>
+<td align="left">支持 5 时隙长包</td>
+</tr>
+</tbody></table>
+<p>耳机硬件支持 3-EDR。</p>
+<h3 id="4-2-当时已经写好、后来整段作废的归因"><a href="#4-2-当时已经写好、后来整段作废的归因" class="headerlink" title="4.2 当时已经写好、后来整段作废的归因"></a>4.2 当时已经写好、后来整段作废的归因</h3><p>看到「硬件支持 3-EDR，Mac 上却几乎不跑 3-EDR」，AI模型给出了一套听起来很完整的结论，连准备寄给华为的工单都写好了。大意是：</p>
+<blockquote>
+<p>不是外设挤死了耳机，是 FreeClip 2 拖垮了整套系统。耳夹遮挡天线，分体耳夹还要在 2.4 GHz 上做耳间私有同步；非鸿蒙系统缺少时钟协同，所以耳机自己有大约 25% 的固定 NoSync。这 25% 让 Mac 把 3-EDR 封死，<code>3EDRTx pkts</code> 全程是 0；22:32:57 连 <code>2EDR pkts</code> 都掉到 0，说明退化到了 1 Mbps。三星 Buds2 Pro 是入耳式、左右耳固定，重传只有 1%～2%，并且稳跑 3-EDR，所以三星不卡、华为崩溃。</p>
+</blockquote>
+<p>如果停在这里，这篇「逆向分析」就可以发出去，工单也可以甩给售后。</p>
+<hr>
+<h2 id="阶段五：凌晨一点的对照"><a href="#阶段五：凌晨一点的对照" class="headerlink" title="阶段五：凌晨一点的对照"></a>阶段五：凌晨一点的对照</h2><p><strong>—— 先发现日志读错了，再发现对照组从来没抓过</strong></p>
+<p>我把整段对话再看了一遍，想了想发现有两处站不住。</p>
+<h3 id="5-1-扩展计数字段没有填"><a href="#5-1-扩展计数字段没有填" class="headerlink" title="5.1 扩展计数字段没有填"></a>5.1 扩展计数字段没有填</h3><p><code>3EDRTx pkts = 0</code> 后面还有一长串：<code>HDR4Tx pkts = 0</code>，<code>HDR8Tx pkts = 0</code>，<code>1SlotTx pkts = 0</code>，<code>3SlotTx pkts = 0</code>，<code>5SlotTx pkts = 0</code>。</p>
+<p>一个蓝牙数据包在物理上总要落进 1、3、5 时隙中的一种，这一排不可能同时是 0。从 <code>3EDRTx</code> 到 <code>5SlotTx</code>，在这条第三方链路上没有填数。</p>
+<p>22:32:59 那一行 <code>2EDR pkts = 0</code>。同一行的 <code>rate = 192 kbps</code> 是编码码率，不是这一秒的空口字节数，不能拿它去除以包数去反推每个包有多大。这一秒只能确定没有记到 2 Mbps 包，定不出是 1 Mbps 还是 3-EDR。</p>
+<p>同一轮里还有一处时间是倒的：键盘报错发生在 22:11:45.881，却被说成是 443 毫秒之前、22:11:45.438 那次音频重传峰值的原因。</p>
+<h3 id="5-2-三星的「1-～2-」和「全程-3-EDR」没有日志"><a href="#5-2-三星的「1-～2-」和「全程-3-EDR」没有日志" class="headerlink" title="5.2 三星的「1%～2%」和「全程 3-EDR」没有日志"></a>5.2 三星的「1%～2%」和「全程 3-EDR」没有日志</h3><p>从头到尾只抓了华为。三星 Buds2 Pro 的重传率和调制方式，是顺着提问补出来的，不是测出来的。</p>
+<p>没有对照组，就还不能下结论。</p>
+<p>凌晨 01:01 和 01:05，我把一直表现正常的 Buds2 Pro 拿出来，用同一条抓包命令，分别做了「键鼠都连着」和「系统设置里断开所有外设」两种状态。</p>
+<p><strong>01:01，连着键鼠：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">01:01:53 ... Handle = 17 ReTx = 33.8% (46 / 136), NAK = 0, NoSync = 46, RSSI = -42 ... for 20 ch, 2EDR pkts = 136 ... rate = 224 kbps<br>01:02:05 ... Handle = 17 ReTx = 27.5% (33 / 120), NAK = 0, NoSync = 33, RSSI = -41 ... for 20 ch, 2EDR pkts = 120 ... rate = 224 kbps<br></code></pre></td></tr></table></figure>
+
+<p><strong>01:05，断开所有键鼠，纯单连：</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">01:05:11 ... Handle = 17 ReTx = 21.4% (12 /  56), NAK = 0, NoSync = 12, RSSI = -46 ... for 33 ch, 2EDR pkts =  56 ... rate = 224 kbps<br>01:05:17 ... Handle = 17 ReTx = 34.8% (23 /  66), NAK = 0, NoSync = 23, RSSI = -46 ... for 35 ch, 2EDR pkts =  66 ... rate = 224 kbps<br>01:05:22 ... Handle = 17 ReTx = 34.4% (22 /  64), NAK = 0, NoSync = 22, RSSI = -46 ... for 35 ch, 2EDR pkts =  64 ... rate = 224 kbps<br></code></pre></td></tr></table></figure>
+
+<p>纯单连、没有键鼠时，两副耳机放在一起是这样：</p>
+<table>
+<thead>
+<tr>
+<th align="left">指标</th>
+<th align="left">华为 FreeClip 2</th>
+<th align="left">三星 Buds2 Pro</th>
+<th align="left">此前AI编出来的数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">RSSI</td>
+<td align="left">-43 ～ -45 dBm</td>
+<td align="left">-46 ～ -47 dBm</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left">重传率 ReTx</td>
+<td align="left">17.5% ～ 32.1%（均值 24.2%）</td>
+<td align="left">12.2% ～ 34.8%（均值 25.7%）</td>
+<td align="left">1% ～ 2%</td>
+</tr>
+<tr>
+<td align="left">NoSync</td>
+<td align="left">与重传数相同</td>
+<td align="left">与重传数相同</td>
+<td align="left">极少发生</td>
+</tr>
+<tr>
+<td align="left">多外设时的 AFH</td>
+<td align="left">最低 22 个信道</td>
+<td align="left">停在 20 个信道</td>
+<td align="left">信道宽裕</td>
+</tr>
+<tr>
+<td align="left">纯单连时的 2-EDR 比例</td>
+<td align="left">约 85%（其余约 15% 在 3-EDR）</td>
+<td align="left">99.8%（707 个包里 706 个是 2-EDR）</td>
+<td align="left">全程 3-EDR</td>
+</tr>
+</tbody></table>
+<p>入耳、左右耳固定的 Buds2 Pro，在这台 Mac 上交出了同一量级的成绩单。多外设时它的跳频信道停在 20，纯单连时 2-EDR 的比例比华为还高。</p>
+<p>「耳夹遮挡」「不分左右耳的传感器同步造成 25% 失步」「非鸿蒙就只能跑 2-EDR」，这三句在这组对照里没有证据。两副第三方耳机在 macOS 上的底噪是同一类现象。</p>
+<hr>
+<h2 id="阶段六：AirPods-Pro-2-的日志里多出来的记录"><a href="#阶段六：AirPods-Pro-2-的日志里多出来的记录" class="headerlink" title="阶段六：AirPods Pro 2 的日志里多出来的记录"></a>阶段六：AirPods Pro 2 的日志里多出来的记录</h2><p><strong>—— 检测到自家设备之后，协议栈换了一套做法</strong></p>
+<p>华为和三星在这台 MacBook Air 上都顶着大约 25% 的 NoSync，并且主要跑在 2-EDR 上。我意识到这是MacOS对第三方硬件兼容性的问题，可以理解毕竟果子一直都是自己玩的，就比如还搞出来个5k的显示器），好奇苹果自家生态，于是第二天下午借来一副 AirPods Pro 2，型号 A3049，VID <code>0x004C</code>，PID <code>0x2024</code>，H2 芯片。连上电脑播放音频，抓完整的 <code>bluetoothd</code> 日志。</p>
+<p><code>isAppleAudioDevice = 1</code> 之后，下面几项出现在这副耳机的日志里。</p>
+<h3 id="6-1-私有编解码器，和-30-ms-一个大包"><a href="#6-1-私有编解码器，和-30-ms-一个大包" class="headerlink" title="6.1 私有编解码器，和 30 ms 一个大包"></a>6.1 私有编解码器，和 30 ms 一个大包</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:29.625 bluetoothd: [com.apple.bluetooth:Server.A2DP] Bad48KHzCodecs: Device is in 48 KHz AAC allowlist<br>15:19:29.697 bluetoothd: [com.apple.bluetooth:Server.A2DP] Selected preferred codec AVDTP_CODEC_APPLE_AACELD (0x80ff) out of 3 available endpoints<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Configuring A2DP audio device 50:F3:51:BC:8A:E5 MTU=1023, RTP_len=988<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] A2DP configured at 48.0 KHz. Codec: AAC-ELD, VBR max: 256 kbps. 3 frames * (2+320) bytes = 966 per RTP (max=986) every 30.00 ms<br></code></pre></td></tr></table></figure>
+
+<p>华为和三星不在 48 kHz AAC 白名单里，走标准 AAC。抓到的报告里，它们每秒要发几十到一百多个 2-EDR 包。</p>
+<p>AirPods Pro 2 选中的是 <code>AVDTP_CODEC_APPLE_AACELD</code>（<code>0x80ff</code>）。（原来aac之间亦有差异啊）MTU 拉到 1023 字节，3 帧合成一个 966 字节的 RTP 包，每 30.00 ms 发一次，大约每秒 33 个包。两次发包之间，天线上有二十多毫秒是空的，键鼠可以走。</p>
+<h3 id="6-2-Skywalk"><a href="#6-2-Skywalk" class="headerlink" title="6.2 Skywalk"></a>6.2 Skywalk</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.Audio] void BT::AudioDevice::publish() Device supports Skywalk Path<br></code></pre></td></tr></table></figure>
+
+<p>日志写的是 <code>Device supports Skywalk Path</code>，也就是这台设备声明支持 Skywalk。第三方耳机播放时，大约每秒一行 <code>A2DP LinkQualityReport</code>。这行声明到不了「AirPods 的 A2DP 不再打质量报告」，也到不了「发包已经绕过用户态的 <code>AudioSendThread</code>」。</p>
+<h3 id="6-3-动态延迟，第一个变量就叫键盘"><a href="#6-3-动态延迟，第一个变量就叫键盘" class="headerlink" title="6.3 动态延迟，第一个变量就叫键盘"></a>6.3 动态延迟，第一个变量就叫键盘</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Dynamic Latency is supported<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Local and remote low latency game support, local: 1 remote: 1 Bandswitch Support 1<br>15:19:30.920 bluetoothd: [com.apple.bluetooth:Server.Audio] Dynamic Latency Trigger fKeyboardOn =0, fVoiceOverOn=0, fGameModeOn=0, fGarageBandOn=0, fSpatialVideoOn=0, fSpatialMusicOn=0, fScreenOn =1...<br></code></pre></td></tr></table></figure>
+
+<p><code>Bandswitch Support 1</code> 表示它还挂着频段切换。动态延迟引擎盯着的第一个触发量是 <code>fKeyboardOn</code>：蓝牙键盘在不在。后面还有游戏模式、GarageBand、空间音频、屏幕状态。第三方耳机的日志里没有这组联动。</p>
+<h3 id="6-4-两根天线"><a href="#6-4-两根天线" class="headerlink" title="6.4 两根天线"></a>6.4 两根天线</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:32.017 bluetoothd: [com.apple.bluetooth:Server.Audio] HFP stream started: Enabling diversity/TxBF<br>15:19:32.021 bluetoothd: [com.apple.bluetooth:Server.Audio] Enabling beamforming, policy: 0x7, iPA-Beamforming RSSI threshold: -62 dBm...<br>15:19:33.016 bluetoothd: [com.apple.bluetooth:Server.Audio] HFP LinkQualityReport: RSSI = -42 ... TX [TX: 35.3%, ReTX: 0.0%], RX [TX: 2.9%, ReTX: 0.0%]<br>15:19:33.016 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 45, 0, 0&#125;; Total tx packets = 45, Total retx packets = 1; ... Sync Timeout = 1; RSSI&#123;Ant0, Ant1&#125; = &#123; -40, -48&#125;<br></code></pre></td></tr></table></figure>
+
+<p>这段打在 HFP 上，不是前面的 A2DP 配置。流一开始，系统就打开了分集和发送波束成形（TxBF）。这台 MacBook Air 至少露出了 Ant0 和 Ant1。这一小段报告里，45 个发送包有 1 次重传，重传率约 2.2%；同一条 HFP 质量报告里的 ReTX 记的是 0.0%。包落在 Ant0 上，Ant1 和 Beamforming 计数在这个窗口里是 0，RSSI 分别是 -40 dBm 和 -48 dBm。这里的 0.0%～2.2% 是 HFP 窗口，不能和上面 A2DP 的重传放在一起比。</p>
+<p>第三方耳机那一侧，这次没有看到等价的分集 &#x2F; TxBF 开关。（为啥不给用啊啊啊</p>
+<h3 id="6-5-多设备不必同时挂着两条链路"><a href="#6-5-多设备不必同时挂着两条链路" class="headerlink" title="6.5 多设备不必同时挂着两条链路"></a>6.5 多设备不必同时挂着两条链路</h3><p>AirPods 在苹果设备之间切换时，不必像标准蓝牙 Multipoint 那样同时和两台设备维持音频链路，需要的时候再把链路切走。日志里的 <code>Tipi</code> 是一项能力标志，和 <code>AACP</code>、<code>SmartRouting</code> 并列。<code>MagicPairing</code> 是跨设备配对用的密钥协议。这两个名字不是同一套空口调度。</p>
+<hr>
+<h2 id="三副耳机放在同一张表里"><a href="#三副耳机放在同一张表里" class="headerlink" title="三副耳机放在同一张表里"></a>三副耳机放在同一张表里</h2><p>三次抓包对上之后，开头那两种崩法就有了着落。</p>
+<table>
+<thead>
+<tr>
+<th align="left">项目</th>
+<th align="left">华为 FreeClip 2</th>
+<th align="left">三星 Buds2 Pro</th>
+<th align="left">AirPods Pro 2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">系统身份</td>
+<td align="left">第三方通用设备</td>
+<td align="left">第三方通用设备</td>
+<td align="left"><code>isAppleAudioDevice = 1</code>（VID <code>0x004C</code>）</td>
+</tr>
+<tr>
+<td align="left">编解码器</td>
+<td align="left">标准 AAC</td>
+<td align="left">标准 AAC</td>
+<td align="left">私有 AAC-ELD（<code>0x80ff</code>），在 48 kHz 白名单里</td>
+</tr>
+<tr>
+<td align="left">发包</td>
+<td align="left">2-EDR 短包，大约每秒 60～118 个</td>
+<td align="left">2-EDR 短包，大约每秒 50～136 个</td>
+<td align="left">MTU 1023，每 30 ms 一个 966 字节的包，大约 33 个&#x2F;秒</td>
+</tr>
+<tr>
+<td align="left">传输路径</td>
+<td align="left">播放时约每秒一行 A2DP 质量报告</td>
+<td align="left">播放时约每秒一行 A2DP 质量报告</td>
+<td align="left">日志写明支持 Skywalk Path</td>
+</tr>
+<tr>
+<td align="left">和外设的调度</td>
+<td align="left">没有这组动态延迟日志</td>
+<td align="left">没有这组动态延迟日志</td>
+<td align="left">Dynamic Latency，监控项里包括 <code>fKeyboardOn</code></td>
+</tr>
+<tr>
+<td align="left">射频</td>
+<td align="left">基础模式，AFH 可缩到 22 个信道</td>
+<td align="left">基础模式，多外设时缩到 20 个信道</td>
+<td align="left">A2DP 配置里有 Bandswitch。HFP 开始时打开分集和 TxBF，该窗口 Beamforming 计数为 0</td>
+</tr>
+<tr>
+<td align="left">单连重传</td>
+<td align="left">17.5%～32.1%，全部是 NoSync，A2DP</td>
+<td align="left">12.2%～34.8%，全部是 NoSync，A2DP</td>
+<td align="left">这次没有可比的 A2DP 重传。HFP 窗口里 45 包 1 次重传，约 0.0%～2.2%</td>
+</tr>
+<tr>
+<td align="left">多设备</td>
+<td align="left">跨平台双连接，两条链路同时在</td>
+<td align="left">连上 Mac 时，私有切换使它实际上是单连接</td>
+<td align="left">苹果设备间按需切链路。<code>Tipi</code> 是能力标志，<code>MagicPairing</code> 是配对协议</td>
+</tr>
+</tbody></table>
+<h3 id="为什么单连也有大约-25-的-NoSync，听歌却不卡"><a href="#为什么单连也有大约-25-的-NoSync，听歌却不卡" class="headerlink" title="为什么单连也有大约 25% 的 NoSync，听歌却不卡"></a>为什么单连也有大约 25% 的 NoSync，听歌却不卡</h3><p>第三方 TWS 没有走到 <code>0x80ff</code> 的 30 ms 大包，日志里也没有那套带 <code>fKeyboardOn</code> 的动态延迟。在 Mac 的统计里，它们的重传底噪落在 20%～35%，调制压在 2-EDR 上，跳频信道可以缩到 20～35 个。</p>
+<p>单连、并且 <code>TxFlush pkts = 0</code> 的时候，没有缓冲区溢出丢包。Mac 靠重传还能把声音补上，听感仍然连续。但是这个状态已经把 2.4 GHz 蓝牙空口用得很紧。</p>
+<h3 id="为什么底噪相近，三星平时不崩，华为会崩"><a href="#为什么底噪相近，三星平时不崩，华为会崩" class="headerlink" title="为什么底噪相近，三星平时不崩，华为会崩"></a>为什么底噪相近，三星平时不崩，华为会崩</h3><p>两次「单连」不是同一件事。</p>
+<p>Buds2 Pro 的私有切换不支持 Mac。它连上 Mac 的时候会断开手机，实际停在单连接上，刚好还在能听的范围内。</p>
+<p>FreeClip 2 打开的是跨平台双连接（体感确实舒服但是非自家生态and多蓝牙的话还是慎重）。Mac 这条链路本来就已经很紧，耳机还要分出射频窗口去轮询 S24+。手机关蓝牙也不够：双设备开关没关，耳机仍会周期性地离开当前音频时隙，去寻呼手机。这一步跨过了听感还能维持的边界。</p>
+<h3 id="鼠标和音频一起死锁的时候，叠了四层"><a href="#鼠标和音频一起死锁的时候，叠了四层" class="headerlink" title="鼠标和音频一起死锁的时候，叠了四层"></a>鼠标和音频一起死锁的时候，叠了四层</h3><ol>
+<li>第三方耳机在这台 Mac 上的重传底噪；</li>
+<li>FreeClip 2 真实打开的双设备连接；</li>
+<li>没关干净的接力 &#x2F; 隔空播放，每 20 秒一次、每次 30 ms 的扫描；</li>
+<li>ROG 夜魔 X 每 5.025 秒一次、被拒绝后不做退避的连接参数请求。</li>
+</ol>
+<p>缓冲队列最小的迈从 M7 Pro 先跳帧。运行中再赶上手机或系统的状态机变化，卡顿就停在那个状态里，不再自己恢复。</p>
+<hr>
+<h2 id="最终操作"><a href="#最终操作" class="headerlink" title="最终操作"></a>最终操作</h2><p>不改码率，也不换设备。全蓝牙要恢复到能用，我实际改的是两处设置。</p>
+<div class="note note-success">
+            <p><strong>1. 关掉 macOS 的近场扫描。</strong> 系统设置 → 通用 → 隔空投送与接力，关闭「接力」「隔空播放接收器」「iPhone 小组件」。声音输入里把麦克风固定成 MacBook Air 的内建麦克风，避免后台软件探麦时把耳机踢进 HFP，听感变成通话音质。</p><p><strong>2. 全蓝牙办公时关掉跨平台双连接。</strong> 在华为「智慧生活」里关闭 FreeClip 2 的「双设备连接」，让它和连上 Mac 的 Buds2 Pro 一样，处在单连接上。</p>
+          </div>
+
+<p>测「只有耳机」时，在系统设置里断开键鼠。不要在已经配对的情况下直接拨电源，那会触发大约 6 秒的满占空比寻回。</p>
+<hr>
+<h2 id="结语"><a href="#结语" class="headerlink" title="结语"></a>结语</h2><p>错怪你了华子，给华硕写工单了（真</p>
+<hr>
+<h2 id="展望-求助"><a href="#展望-求助" class="headerlink" title="展望&amp;求助"></a>展望&amp;求助</h2><p>还是没有证据可以推断出，为什么卡顿不会马上发生而是用了一段时间，好奇ing</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Mac全蓝牙办公排障</div>
+      <div>https://zihan-huang.github.io/zh/2026/10/29/mac-bluetooth/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>发布于</div>
+          <div>2026年10月29日</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>许可协议</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>目录</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+  </noscript>
+</body>
+</html>

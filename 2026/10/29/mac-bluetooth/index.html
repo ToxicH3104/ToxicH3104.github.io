@@ -1,0 +1,968 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="Debugging a full-Bluetooth Mac workstation: audio stutter and mouse lag traced through bluetoothd logs to AirDrop scan noise, a keyboard firmware retry loop firing every 5.025 s, and a headset dual-de">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Debugging a Full-Bluetooth Mac Workstation">
+<meta property="og:url" content="https://zihan-huang.github.io/2026/10/29/mac-bluetooth/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="Debugging a full-Bluetooth Mac workstation: audio stutter and mouse lag traced through bluetoothd logs to AirDrop scan noise, a keyboard firmware retry loop firing every 5.025 s, and a headset dual-de">
+<meta property="og:locale" content="en_US">
+<meta property="article:published_time" content="2026-10-28T16:12:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T18:18:35.552Z">
+<meta property="article:author" content="Zihan Huang">
+<meta property="article:tag" content="Bluetooth">
+<meta property="article:tag" content="Troubleshooting">
+<meta property="article:tag" content="macOS">
+<meta name="twitter:card" content="summary_large_image">
+  
+  
+  
+  <title>Debugging a Full-Bluetooth Mac Workstation - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css">
+
+
+<link  rel="stylesheet" href="/css/main.css" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js" ></script>
+  <script  src="/js/color-schema.js" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                
+                <span>Home</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>Archives</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>About</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/zh/2026/10/29/mac-bluetooth/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Debugging a Full-Bluetooth Mac Workstation</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-10-29 00:12" pubdate>
+          October 29, 2026 am
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          4.5k words
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          20 mins
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Debugging a Full-Bluetooth Mac Workstation</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+  <p class="translation-note">Translated from Chinese by Claude. <a href="/zh/2026/10/29/mac-bluetooth/" hreflang="zh-CN">Read the original (中文原文)</a></p>
+
+                <h2 id="Abstract"><a href="#Abstract" class="headerlink" title="Abstract"></a>Abstract</h2><blockquote>
+<p>I set out to run my Mac entirely over Bluetooth, accidentally caught an ASUS firmware bug along the way, and ended up appreciating the advantages of Apple’s ecosystem.</p>
+<p>The Huawei FreeClip 2 and Samsung Buds2 Pro have retransmission floors of the same order on this Mac. The stutter came from several things stacking up: AirDrop scanning that had not been fully switched off, the ROG Azoth X retrying its rejected parameters every 5.025 seconds, and (the main one) the FreeClip 2’s dual-device connection still being enabled. Once AirPods Pro 2 were connected, the logs showed extra configuration that appears only for Apple’s own headphones: a private AAC-ELD codec and dynamic latency.</p>
+</blockquote>
+<h2 id="The-idea-and-a-blow-to-the-head"><a href="#The-idea-and-a-blow-to-the-head" class="headerlink" title="The idea, and a blow to the head"></a>The idea, and a blow to the head</h2><p><strong>— No dongle, and no dock trailing behind</strong></p>
+<p>As a desk-setup perfectionist, I was not happy with having a dock hanging off my laptop like a tail. On a MacBook Air, the way around that is a purely Bluetooth setup.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Role</th>
+<th align="left">Device</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Computer</td>
+<td align="left">MacBook Air</td>
+</tr>
+<tr>
+<td align="left">Phone</td>
+<td align="left">Samsung S24+ (SM-S9260)</td>
+</tr>
+<tr>
+<td align="left">Headset</td>
+<td align="left">Huawei FreeClip 2</td>
+</tr>
+<tr>
+<td align="left">Comparison headset</td>
+<td align="left">Samsung Buds2 Pro</td>
+</tr>
+<tr>
+<td align="left">Comparison headset</td>
+<td align="left">AirPods Pro 2</td>
+</tr>
+<tr>
+<td align="left">Mouse</td>
+<td align="left">MCHOSE M7 Pro</td>
+</tr>
+<tr>
+<td align="left">Keyboard</td>
+<td align="left">ROG Azoth X</td>
+</tr>
+</tbody></table>
+<p>Once all of this was connected to the MacBook Air at the same time, reality hit hard.</p>
+<p><strong>Dual-device connection (Mac and phone together).</strong> Even with the Samsung phone sitting silently to one side, playing no audio at all, the headset’s sound on the Mac kept cutting out and breaking up badly. Completely unusable.</p>
+<p><strong>Connected to the computer only, but with the dual-device switch still on in the app.</strong> Whenever the headset was playing audio, the Bluetooth mouse would occasionally move as if it were skating through mud: skipped frames, drifting. The rhythm was odd too. The first 20 minutes or so were usually fine, but once something triggered the lag it fell into a persistent deadlock, recovering for only a few seconds at a time, until I couldn’t stand it and gave up.</p>
+<p>With the same daily habits, my other headset, a pair of Samsung Buds2 Pro, had never had this problem.</p>
+<p>I wondered whether I had bought a defective unit from Huawei. To find out, I went to the terminal and looked at the macOS Bluetooth stack and its logs.</p>
+<hr>
+<h2 id="Stage-1-Clearing-the-system’s-background-noise"><a href="#Stage-1-Clearing-the-system’s-background-noise" class="headerlink" title="Stage 1: Clearing the system’s background noise"></a>Stage 1: Clearing the system’s background noise</h2><p><strong>— Killing the AirDrop that only pretends to be off</strong></p>
+<p>The first step was to look at radio signal strength (RSSI) and interference from system background activity.</p>
+<h3 id="1-1-Newer-macOS-versions-hide-the-RSSI"><a href="#1-1-Newer-macOS-versions-hide-the-RSSI" class="headerlink" title="1.1 Newer macOS versions hide the RSSI"></a>1.1 Newer macOS versions hide the RSSI</h3><p>Sonoma and Sequoia have a small trap: holding Option while clicking the Bluetooth icon in the menu bar no longer shows the RSSI. The static RSSI field for BLE devices has also been cut from <code>system_profiler SPBluetoothDataType</code>. On a Chinese-language system, what used to be <code>Name:</code> is now <code>名称:</code>, so <code>grep &quot;Name:&quot;</code> simply returns nothing.</p>
+<p>If the lag has only just happened, you can look back through the last 5 minutes of logs:</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> show --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --last 5m --info<br></code></pre></td></tr></table></figure>
+
+<p>To watch live, bypass the UI and listen to <code>bluetoothd</code> directly:</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> stream --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --info | grep -Ei <span class="hljs-string">&quot;drop|underrun|stall|hid|flush|retry|a2dp|throttle|interval&quot;</span><br></code></pre></td></tr></table></figure>
+
+<h3 id="1-2-Off-in-Control-Centre-still-scanning"><a href="#1-2-Off-in-Control-Centre-still-scanning" class="headerlink" title="1.2 Off in Control Centre, still scanning"></a>1.2 Off in Control Centre, still scanning</h3><p>As soon as the log started rolling, it exposed a hidden arrow from the system background:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">21:13:28.987 bluetoothd: (CoreUtils) [com.apple.bluetooth:CBStackBLEScanner] Scan start: rescan ... DsTy &lt;AirDrop, MacMigrate&gt;, ScreenOn yes, 30/300 ms (10%)<br>21:13:28.988 bluetoothd: [com.apple.bluetooth:Server.LE.Scan] Received &#x27;start UnspecifiedUnspecified SharingAirDrop scan&#x27; request ... on 1M PHY scan timing 30/300<br></code></pre></td></tr></table></figure>
+
+<p>AirDrop had long been set to “No One” in Control Centre, yet the lower layer was still scanning. It happened once at 21:13:28 and again at 21:13:49: roughly one round every 20 seconds, 30 ms each, at a 10% duty cycle.</p>
+<blockquote>
+<p>“AirDrop: No One” in Control Centre only turns off your visibility to others. Whether <code>sharingd</code> uses the Bluetooth antenna depends on a different set of switches.</p>
+</blockquote>
+<p>Go to System Settings → General → AirDrop &amp; Handoff. While the following three items are on, <code>sharingd</code> keeps occupying the 2.4 GHz Bluetooth antenna, scanning for nearby devices on advertising channels 37&#x2F;38&#x2F;39:</p>
+<ul>
+<li><strong>Allow Handoff between this Mac and your iCloud devices</strong></li>
+<li><strong>AirPlay Receiver</strong></li>
+<li><strong>iPhone widgets</strong></li>
+</ul>
+<div class="note note-warning">
+            <p>After I switched these three off, <code>CBStackBLEScanner</code> no longer appeared in later captures. The proximity probe that pulled the antenna away for 30 ms every 20 seconds was gone.</p>
+          </div>
+
+<hr>
+<h2 id="Stage-2-The-ASUS-keyboard’s-signalling-barrage-every-5-025-seconds"><a href="#Stage-2-The-ASUS-keyboard’s-signalling-barrage-every-5-025-seconds" class="headerlink" title="Stage 2: The ASUS keyboard’s signalling barrage every 5.025 seconds"></a>Stage 2: The ASUS keyboard’s signalling barrage every 5.025 seconds</h2><p><strong>— Get rejected, sleep 5 seconds, apply again</strong></p>
+<p>The same log contained an error that was infuriatingly regular. Every 5.025 seconds, right on time, this group appeared:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.HID] isLowLatencyBLEHID: Device &quot;ROG AZOTH X&quot; is VID(0xb05) / PID(0x1c27)<br>21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.HID] macLeDeviceConnectionParameterOverrideByPeer: don&#x27;t allow LE Connection(default) Parameter Override by Peer, appearanceValue(0x3c1)<br>21:13:22.780 bluetoothd: [com.apple.bluetooth:Server.LE.Connection] Rejecting following parameters: min=6, max=6, lat=30, mul=200, cel=4, preferredLowLatencyInterval=0<br></code></pre></td></tr></table></figure>
+
+<p>The timestamps were 21:13:22.780, 21:13:27.805, 21:13:32.830, 21:13:37.854, 21:13:42.879, 21:13:47.904, 21:13:52.929… a steady interval of 5.025 seconds.</p>
+<h3 id="2-1-What-these-lines-say"><a href="#2-1-What-these-lines-say" class="headerlink" title="2.1 What these lines say"></a>2.1 What these lines say</h3><p>Reading them against the Bluetooth HID conventions, the scene can be reconstructed:</p>
+<table>
+<thead>
+<tr>
+<th align="left">Log</th>
+<th align="left">Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>appearanceValue(0x3c1)</code></td>
+<td align="left">A keyboard. This one is the ROG AZOTH X, VID <code>0x0B05</code>, PID <code>0x1C27</code></td>
+</tr>
+<tr>
+<td align="left"><code>min=6, max=6</code></td>
+<td align="left">Connection interval of 6 × 1.25 ms &#x3D; 7.5 ms. Apple’s accessory rules require at least 15 ms, or as low as 11.25 ms with BLE HID. 7.5 ms is below both</td>
+</tr>
+<tr>
+<td align="left"><code>Rejecting following parameters</code></td>
+<td align="left">macOS rejected the update. Any keyboard requesting an interval of 6 will meet this line, not only this one</td>
+</tr>
+<tr>
+<td align="left"><code>appearanceValue(0x3c2)</code></td>
+<td align="left">A mouse. Its later log line is <code>allow LE Connection(Pointing) Parameter Override by Peer</code>. The keyboard’s line says don’t allow</td>
+</tr>
+</tbody></table>
+<p>After being rejected, this Azoth X did not settle for the parameters the host gave it. From 21:13:22.780 onwards the same rejection reappeared every 5.025 seconds while the connection stayed up. Some other keyboards disconnect every few minutes after being rejected. What is unusual here is the repeated request on a connection that never drops.</p>
+<div class="note note-danger">
+            <p>Neither Mac mode nor the latest firmware touches this logic. The so-called Mac mode only swaps Win and Alt to Command and Option at the key-matrix level. Once the keyboard wakes from sleep, this retry every 5.025 seconds keeps hitting the Mac’s control channel.</p>
+          </div>
+
+<h3 id="2-2-Confirmed-it-was-not-a-case-of-forgetting-Mac-mode"><a href="#2-2-Confirmed-it-was-not-a-case-of-forgetting-Mac-mode" class="headerlink" title="2.2 Confirmed: it was not a case of forgetting Mac mode"></a>2.2 Confirmed: it was not a case of forgetting Mac mode</h3><p>I had also flashed the latest firmware available at the time. The retry in the protocol stack was still there.</p>
+<h3 id="2-3-The-mouse-recovered-first-the-headset-did-not"><a href="#2-3-The-mouse-recovered-first-the-headset-did-not" class="headerlink" title="2.3 The mouse recovered first; the headset did not"></a>2.3 The mouse recovered first; the headset did not</h3><p>After clearing the 30 ms scans from Handoff and AirPlay and re-pairing, the MCHOSE M7 Pro’s lag eased noticeably. This mouse uses a Realtek solution (<code>RTKBeeFirmwareRev</code>) with a fairly small buffer queue, so when the control channel is interrupted periodically, it is the first to show it.</p>
+<p>The headset did not recover along with it. With a different keyboard, or while still in dual-device mode, the audio stutter remained. The keyboard thread was a real problem, but it was not where the headset’s story ended.</p>
+<hr>
+<h2 id="Stage-3-Two-traps-on-the-audio-link"><a href="#Stage-3-Two-traps-on-the-audio-link" class="headerlink" title="Stage 3: Two traps on the audio link"></a>Stage 3: Two traps on the audio link</h2><p><strong>— Phone off does not mean dual connection off, and cutting the mouse’s power brings a 6-second full-load scan</strong></p>
+<p>Next, A2DP’s <code>LinkQualityReport</code>.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs bash"><span class="hljs-built_in">log</span> stream --predicate <span class="hljs-string">&#x27;process == &quot;bluetoothd&quot;&#x27;</span> --info | grep -Ei <span class="hljs-string">&quot;Rejecting|Override|LinkQualityReport&quot;</span><br></code></pre></td></tr></table></figure>
+
+<div class="note note-info">
+            <p>While troubleshooting I was advised to run <code>sudo defaults write bluetoothaudiod</code> to push down the audio bitpool, and also <code>sudo pkill bluetoothd</code>. I ran neither. Bitpool is an SBC parameter, not an AAC one, and the <code>bluetoothaudiod</code> approach is obsolete on the rewritten Bluetooth stack in newer macOS. Force-killing <code>bluetoothd</code> can also put the software and hardware state machines out of step. I did not buy flagship earphones to listen to a low-bitrate radio.</p>
+          </div>
+
+<h3 id="3-1-Trap-one-the-phone-is-off-and-the-headset-is-still-looking-for-it"><a href="#3-1-Trap-one-the-phone-is-off-and-the-headset-is-still-looking-for-it" class="headerlink" title="3.1 Trap one: the phone is off, and the headset is still looking for it"></a>3.1 Trap one: the phone is off, and the headset is still looking for it</h3><p>The first wave of quality reports did not fit “poor signal”:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">A2DP LinkQualityReport: Handle = 20 ReTx = 30.3% ( 30 / 99), NAK = 0, NoSync = 30, TxPwr = 8 dBm, RSSI = -45, &#123;50,75,90&#125;th Noise = &#123; -95, -94, -94&#125; for 33 ch, 2EDR pkts = 88, 3EDRTx pkts = 0 ... rate = 192 kbps<br></code></pre></td></tr></table></figure>
+
+<p>In this stretch the retransmission rate ranged from 14% to 30.3%. Taking the fields one at a time:</p>
+<ul>
+<li><strong>RSSI &#x3D; -44 to -45 dBm, noise floor -95 dBm.</strong> The physical signal was very good. It was not being swallowed by an obstruction.</li>
+<li><strong>NAK &#x3D; 0.</strong> These retransmissions were not NAKs following a CRC failure.</li>
+<li><strong>NoSync equals ReTx.</strong> Every retransmission corresponds to one missed sync word: the headset gave no valid response in that slot. A speaker that never pages a second device can produce the same combination, so these two fields alone do not prove that the headset went off to page.</li>
+</ul>
+<p>During this test the Samsung phone was completely powered off. As long as dual-device connection stayed on in the AI Life app, the absences continued. They stopped only after I turned the switch off.</p>
+<blockquote>
+<p>“The phone is off” is not the same as “the headset has turned off dual-device connection”. While the switch is on, the headset still treats the second device as an abnormal disconnection and periodically leaves the Mac’s audio slots. The evidence for paging is this switch, not the NAK and NoSync fields themselves.</p>
+</blockquote>
+<h3 id="3-2-Trap-two-cut-the-mouse’s-power-and-retransmissions-go-up"><a href="#3-2-Trap-two-cut-the-mouse’s-power-and-retransmissions-go-up" class="headerlink" title="3.2 Trap two: cut the mouse’s power and retransmissions go up"></a>3.2 Trap two: cut the mouse’s power and retransmissions go up</h3><p>After turning the phone back on, I disabled the FreeClip 2’s dual-device connection in AI Life. To look at the headset alone, I simply flicked off the power switch under the mouse in the middle of the capture, then turned it back on a few seconds later.</p>
+<p>The headset’s retransmission rate did not fall. During the few seconds the mouse was off, it rose from 7.4% to 33.0%.</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">22:05:26.031 bluetoothd: [com.apple.bluetooth:Server.Coex] WCMBTLeConnect(-&gt;) kWCMWiFiStateActualBtDc_30_30(0x30) ... Duration:5999ms<br></code></pre></td></tr></table></figure>
+
+<blockquote>
+<p>If you cut the power of a paired BLE mouse (or if the background reconnect allowlist still contains the UUID of a peripheral that is not connected), macOS treats it as “an important peripheral has gone missing”. The wireless coexistence module (WCM) immediately enters <code>BtDc_30_30</code>: a 30 ms scan window with a 30 ms scan interval, a 100% duty cycle, for 5999 ms. Those 6 seconds knock out the headset’s audio response windows.</p>
+</blockquote>
+<p>When the mouse and keyboard are switched back on, they often reconnect within 3 seconds. That is the other side of the same mechanism: the peripheral sends directed advertising at a high duty cycle, the Mac waits with a 30 ms interval, and for the 1 to 3 seconds of the reconnection handshake the channel is briefly occupied.</p>
+<p>To observe the “headset only” state, disconnect the mouse and keyboard in System Settings rather than cutting their power mid-capture.</p>
+<hr>
+<h2 id="Stage-4-An-isolation-experiment-and-a-very-complete-sounding-wrongful-conviction"><a href="#Stage-4-An-isolation-experiment-and-a-very-complete-sounding-wrongful-conviction" class="headerlink" title="Stage 4: An isolation experiment, and a very complete-sounding wrongful conviction"></a>Stage 4: An isolation experiment, and a very complete-sounding wrongful conviction</h2><p><strong>— The hardware supports 3-EDR, yet the logs barely show it</strong></p>
+<p>Having learnt from those two traps, I tightened the experimental conditions:</p>
+<ol>
+<li>Disconnect all Bluetooth mice and keyboards in macOS System Settings to avoid the emergency recovery scan. Use the MacBook’s own keyboard and trackpad throughout.</li>
+<li>Turn off “dual-device connection” in the Huawei app.</li>
+<li>Also turn off the FreeClip 2’s adaptive left&#x2F;right ear detection, fixing which side is which.</li>
+</ol>
+<p>With a clean single connection, the FreeClip 2 still showed 12% to 38.2% NoSync retransmissions. The channels available to adaptive frequency hopping (AFH) could also collapse within one second:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">22:32:53.082 A2DP LinkQualityReport: Handle = 14 ReTx = 22.8% (13/57), NAK = 0, NoSync = 13, RSSI = -41 ... for 65 ch, 2EDR pkts = 40, 3EDRTx pkts = 0<br>22:32:54.084 A2DP LinkQualityReport: Handle = 14 ReTx = 20.0% (11/55), NAK = 0, NoSync = 11, RSSI = -41 ... for 23 ch, 2EDR pkts = 43, 3EDRTx pkts = 0<br>22:32:57.103 A2DP LinkQualityReport: Handle = 14 ReTx = 38.2% (26/68), NAK = 0, NoSync = 26, RSSI = -42 ... for 23 ch, 2EDR pkts = 0,  3EDRTx pkts = 0<br>22:33:05.160 A2DP LinkQualityReport: Handle = 14 ReTx = 31.7% (20/63), NAK = 0, NoSync = 20, RSSI = -44 ... for 22 ch, 2EDR pkts = 0,  3EDRTx pkts = 0<br></code></pre></td></tr></table></figure>
+
+<p>The picture was similar with multiple devices running at once. The report at 21:55:36 reads <code>ReTx = 20.5% (23 / 112)</code>, <code>2EDR pkts = 112</code>, <code>3EDRTx pkts = 0</code>. All 112 packets used 2 Mbps 2-EDR (π&#x2F;4-DQPSK), and none used 3 Mbps 3-EDR (8DPSK), which takes less airtime.</p>
+<h3 id="4-1-Features-reported-by-the-headset-3-EDR-is-supported"><a href="#4-1-Features-reported-by-the-headset-3-EDR-is-supported" class="headerlink" title="4.1 Features reported by the headset: 3-EDR is supported"></a>4.1 Features reported by the headset: 3-EDR is supported</h3><p>To check whether the hardware itself lacked 3-EDR, I connected the FreeClip 2 to the Samsung S24+ (SM-S9260) and enabled the Bluetooth HCI snoop log in Developer options. The phone is not rooted, so <code>adb pull /data/misc/bluetooth/logs/btsnoop_hci.log</code> was refused for lack of read permission. Instead I extracted the LMP events reported by the headset from the Android Bluetooth stack’s cache and opened them in Wireshark.</p>
+<p>The filter was <code>bthci_evt.code == 0x0b</code> (Read Remote Supported Features Complete). The HUAWEI FreeClip 2 connected at the time had handle <code>0x0004</code> and address <code>c0:e5:79:55:2a:e1</code>, with these feature masks:</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">Page 0 feature mask:      BF FE 4F FE DB FF 5B 87<br>Page 1 extended features: 03 00 00 00 00 00 00 00<br>Page 2 extended features: 30 0B 00 00 00 00 00 00<br></code></pre></td></tr></table></figure>
+
+<p>According to the <em>Bluetooth Core Specification</em>, Vol 2, Part C, these are the bits in Page 0 directly related to EDR:</p>
+<table>
+<thead>
+<tr>
+<th align="left">Feature</th>
+<th align="left">Position</th>
+<th align="left">Captured</th>
+<th align="left">Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">EDR 2 Mbps mode (2-DH1&#x2F;3&#x2F;5)</td>
+<td align="left">Byte 3 (<code>0xFE</code>), Bit 1</td>
+<td align="left">1</td>
+<td align="left">Supports 2-EDR</td>
+</tr>
+<tr>
+<td align="left">EDR 3 Mbps mode (3-DH1&#x2F;3&#x2F;5)</td>
+<td align="left">Byte 3 (<code>0xFE</code>), Bit 2</td>
+<td align="left">1</td>
+<td align="left">Supports 3-EDR (8DPSK)</td>
+</tr>
+<tr>
+<td align="left">3-slot EDR ACL packets</td>
+<td align="left">Byte 4 (<code>0xDB</code>), Bit 7</td>
+<td align="left">1</td>
+<td align="left">Supports 3-slot long packets</td>
+</tr>
+<tr>
+<td align="left">5-slot EDR ACL packets</td>
+<td align="left">Byte 5 (<code>0xFF</code>), Bit 0</td>
+<td align="left">1</td>
+<td align="left">Supports 5-slot long packets</td>
+</tr>
+</tbody></table>
+<p>The headset hardware supports 3-EDR.</p>
+<h3 id="4-2-The-explanation-I-had-already-written-up-and-later-scrapped-entirely"><a href="#4-2-The-explanation-I-had-already-written-up-and-later-scrapped-entirely" class="headerlink" title="4.2 The explanation I had already written up, and later scrapped entirely"></a>4.2 The explanation I had already written up, and later scrapped entirely</h3><p>Seeing that “the hardware supports 3-EDR, but it almost never runs on the Mac”, an AI model produced a very complete-sounding conclusion. Even the support ticket for Huawei was drafted. In essence:</p>
+<blockquote>
+<p>The peripherals did not squeeze out the headset; the FreeClip 2 dragged down the whole system. The ear clip blocks the antenna, and the two separate clips also have to run a private ear-to-ear sync over 2.4 GHz. Without clock coordination on non-HarmonyOS systems, the headset has a fixed NoSync of about 25% on its own. That 25% makes the Mac lock out 3-EDR, so <code>3EDRTx pkts</code> is 0 throughout. At 22:32:57 even <code>2EDR pkts</code> falls to 0, showing that it has degraded to 1 Mbps. The Samsung Buds2 Pro are in-ear with fixed left and right sides, retransmit only 1% to 2%, and run steadily on 3-EDR, which is why Samsung is smooth and Huawei collapses.</p>
+</blockquote>
+<p>Had I stopped there, this “reverse-engineering analysis” could have been published and the ticket thrown at customer support.</p>
+<hr>
+<h2 id="Stage-5-The-one-in-the-morning-comparison"><a href="#Stage-5-The-one-in-the-morning-comparison" class="headerlink" title="Stage 5: The one-in-the-morning comparison"></a>Stage 5: The one-in-the-morning comparison</h2><p><strong>— First finding that I had misread the logs, then that the control group had never been captured</strong></p>
+<p>I read through the whole conversation again, thought about it, and found two places that did not hold up.</p>
+<h3 id="5-1-The-extended-counters-were-never-filled-in"><a href="#5-1-The-extended-counters-were-never-filled-in" class="headerlink" title="5.1 The extended counters were never filled in"></a>5.1 The extended counters were never filled in</h3><p>After <code>3EDRTx pkts = 0</code> comes a long string of others: <code>HDR4Tx pkts = 0</code>, <code>HDR8Tx pkts = 0</code>, <code>1SlotTx pkts = 0</code>, <code>3SlotTx pkts = 0</code>, <code>5SlotTx pkts = 0</code>.</p>
+<p>Physically, a Bluetooth packet must occupy 1, 3 or 5 slots, so this whole row cannot be 0 at the same time. From <code>3EDRTx</code> to <code>5SlotTx</code>, the fields are simply not populated on this third-party link.</p>
+<p>The line at 22:32:59 has <code>2EDR pkts = 0</code>. The <code>rate = 192 kbps</code> on the same line is the encoding bitrate, not the number of bytes sent over the air in that second, so you cannot divide it by the packet count to work out the size of each packet. All that can be said about that second is that no 2 Mbps packets were recorded. It does not tell us whether they were 1 Mbps or 3-EDR.</p>
+<p>In the same round, one timeline was also backwards: a keyboard error at 22:11:45.881 was described as the cause of an audio retransmission peak at 22:11:45.438, 443 milliseconds earlier.</p>
+<h3 id="5-2-There-was-no-log-behind-Samsung’s-“1-to-2-”-and-“3-EDR-throughout”"><a href="#5-2-There-was-no-log-behind-Samsung’s-“1-to-2-”-and-“3-EDR-throughout”" class="headerlink" title="5.2 There was no log behind Samsung’s “1% to 2%” and “3-EDR throughout”"></a>5.2 There was no log behind Samsung’s “1% to 2%” and “3-EDR throughout”</h3><p>From start to finish, only the Huawei had been captured. The Samsung Buds2 Pro’s retransmission rate and modulation had been filled in to suit the question, not measured.</p>
+<p>Without a control group, no conclusion could be drawn yet.</p>
+<p>At 01:01 and 01:05 in the morning I took out the Buds2 Pro, which had always behaved, and used the same capture command in two states: with mouse and keyboard connected, and with all peripherals disconnected in System Settings.</p>
+<p><strong>01:01, mouse and keyboard connected:</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">01:01:53 ... Handle = 17 ReTx = 33.8% (46 / 136), NAK = 0, NoSync = 46, RSSI = -42 ... for 20 ch, 2EDR pkts = 136 ... rate = 224 kbps<br>01:02:05 ... Handle = 17 ReTx = 27.5% (33 / 120), NAK = 0, NoSync = 33, RSSI = -41 ... for 20 ch, 2EDR pkts = 120 ... rate = 224 kbps<br></code></pre></td></tr></table></figure>
+
+<p><strong>01:05, mouse and keyboard disconnected, single connection only:</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">01:05:11 ... Handle = 17 ReTx = 21.4% (12 /  56), NAK = 0, NoSync = 12, RSSI = -46 ... for 33 ch, 2EDR pkts =  56 ... rate = 224 kbps<br>01:05:17 ... Handle = 17 ReTx = 34.8% (23 /  66), NAK = 0, NoSync = 23, RSSI = -46 ... for 35 ch, 2EDR pkts =  66 ... rate = 224 kbps<br>01:05:22 ... Handle = 17 ReTx = 34.4% (22 /  64), NAK = 0, NoSync = 22, RSSI = -46 ... for 35 ch, 2EDR pkts =  64 ... rate = 224 kbps<br></code></pre></td></tr></table></figure>
+
+<p>With a single connection and no mouse or keyboard, the two headsets compare like this:</p>
+<table>
+<thead>
+<tr>
+<th align="left">Metric</th>
+<th align="left">Huawei FreeClip 2</th>
+<th align="left">Samsung Buds2 Pro</th>
+<th align="left">Figures the AI had made up</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">RSSI</td>
+<td align="left">-43 to -45 dBm</td>
+<td align="left">-46 to -47 dBm</td>
+<td align="left">—</td>
+</tr>
+<tr>
+<td align="left">Retransmission rate (ReTx)</td>
+<td align="left">17.5% to 32.1% (mean 24.2%)</td>
+<td align="left">12.2% to 34.8% (mean 25.7%)</td>
+<td align="left">1% to 2%</td>
+</tr>
+<tr>
+<td align="left">NoSync</td>
+<td align="left">Same as retransmissions</td>
+<td align="left">Same as retransmissions</td>
+<td align="left">Very rare</td>
+</tr>
+<tr>
+<td align="left">AFH with several peripherals</td>
+<td align="left">As low as 22 channels</td>
+<td align="left">Stays at 20 channels</td>
+<td align="left">Plenty of channels</td>
+</tr>
+<tr>
+<td align="left">2-EDR share on single connection</td>
+<td align="left">About 85% (the other 15% or so on 3-EDR)</td>
+<td align="left">99.8% (706 of 707 packets on 2-EDR)</td>
+<td align="left">3-EDR throughout</td>
+</tr>
+</tbody></table>
+<p>The in-ear Buds2 Pro, with fixed left and right sides, turned in results of the same order on this Mac. With several peripherals its hopping channels stayed at 20, and on a single connection its 2-EDR share was even higher than the Huawei’s.</p>
+<p>“The ear clip blocks the antenna”, “sensor sync for interchangeable left and right causes 25% sync loss”, “without HarmonyOS it can only run 2-EDR”: this comparison offers no evidence for any of the three. The floor that both third-party headsets show on macOS is the same kind of phenomenon.</p>
+<hr>
+<h2 id="Stage-6-The-extra-entries-in-the-AirPods-Pro-2-logs"><a href="#Stage-6-The-extra-entries-in-the-AirPods-Pro-2-logs" class="headerlink" title="Stage 6: The extra entries in the AirPods Pro 2 logs"></a>Stage 6: The extra entries in the AirPods Pro 2 logs</h2><p><strong>— Once it detects one of its own, the stack does things differently</strong></p>
+<p>On this MacBook Air, both Huawei and Samsung carried a NoSync of about 25% and ran mainly on 2-EDR. I realised this was about how well macOS works with third-party hardware (understandable, since Apple has always played its own game; it even came up with a 5K display, for example). Curious about Apple’s own ecosystem, I borrowed a pair of AirPods Pro 2 the next afternoon: model A3049, VID <code>0x004C</code>, PID <code>0x2024</code>, H2 chip. I connected them, played audio, and captured the full <code>bluetoothd</code> log.</p>
+<p>After <code>isAppleAudioDevice = 1</code>, the following appeared in the log for this pair.</p>
+<h3 id="6-1-A-private-codec-and-one-large-packet-every-30-ms"><a href="#6-1-A-private-codec-and-one-large-packet-every-30-ms" class="headerlink" title="6.1 A private codec, and one large packet every 30 ms"></a>6.1 A private codec, and one large packet every 30 ms</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:29.625 bluetoothd: [com.apple.bluetooth:Server.A2DP] Bad48KHzCodecs: Device is in 48 KHz AAC allowlist<br>15:19:29.697 bluetoothd: [com.apple.bluetooth:Server.A2DP] Selected preferred codec AVDTP_CODEC_APPLE_AACELD (0x80ff) out of 3 available endpoints<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Configuring A2DP audio device 50:F3:51:BC:8A:E5 MTU=1023, RTP_len=988<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] A2DP configured at 48.0 KHz. Codec: AAC-ELD, VBR max: 256 kbps. 3 frames * (2+320) bytes = 966 per RTP (max=986) every 30.00 ms<br></code></pre></td></tr></table></figure>
+
+<p>Huawei and Samsung are not on the 48 kHz AAC allowlist and use standard AAC. In the captured reports they send anywhere from several dozen to over a hundred 2-EDR packets per second.</p>
+<p>The AirPods Pro 2 selected <code>AVDTP_CODEC_APPLE_AACELD</code> (<code>0x80ff</code>). (So not all AAC is created equal!) The MTU is raised to 1023 bytes, and 3 frames are combined into one 966-byte RTP packet sent every 30.00 ms, or about 33 packets per second. Between two packets the antenna is free for more than twenty milliseconds, which the mouse and keyboard can use.</p>
+<h3 id="6-2-Skywalk"><a href="#6-2-Skywalk" class="headerlink" title="6.2 Skywalk"></a>6.2 Skywalk</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.Audio] void BT::AudioDevice::publish() Device supports Skywalk Path<br></code></pre></td></tr></table></figure>
+
+<p>The log says <code>Device supports Skywalk Path</code>, meaning this device declares support for Skywalk. When a third-party headset is playing, there is about one <code>A2DP LinkQualityReport</code> line per second. This declaration does not go as far as “AirPods no longer emit A2DP quality reports”, nor as far as “packet transmission already bypasses the user-space <code>AudioSendThread</code>“.</p>
+<h3 id="6-3-Dynamic-latency-whose-first-variable-is-literally-the-keyboard"><a href="#6-3-Dynamic-latency-whose-first-variable-is-literally-the-keyboard" class="headerlink" title="6.3 Dynamic latency, whose first variable is literally the keyboard"></a>6.3 Dynamic latency, whose first variable is literally the keyboard</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Dynamic Latency is supported<br>15:19:30.916 bluetoothd: [com.apple.bluetooth:Server.A2DP] Local and remote low latency game support, local: 1 remote: 1 Bandswitch Support 1<br>15:19:30.920 bluetoothd: [com.apple.bluetooth:Server.Audio] Dynamic Latency Trigger fKeyboardOn =0, fVoiceOverOn=0, fGameModeOn=0, fGarageBandOn=0, fSpatialVideoOn=0, fSpatialMusicOn=0, fScreenOn =1...<br></code></pre></td></tr></table></figure>
+
+<p><code>Bandswitch Support 1</code> means it also has band switching attached. The first trigger the dynamic latency engine watches is <code>fKeyboardOn</code>: whether a Bluetooth keyboard is present. After that come game mode, GarageBand, spatial audio and screen state. The logs for third-party headsets contain no such coordination.</p>
+<h3 id="6-4-Two-antennas"><a href="#6-4-Two-antennas" class="headerlink" title="6.4 Two antennas"></a>6.4 Two antennas</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><code class="hljs plaintext">15:19:32.017 bluetoothd: [com.apple.bluetooth:Server.Audio] HFP stream started: Enabling diversity/TxBF<br>15:19:32.021 bluetoothd: [com.apple.bluetooth:Server.Audio] Enabling beamforming, policy: 0x7, iPA-Beamforming RSSI threshold: -62 dBm...<br>15:19:33.016 bluetoothd: [com.apple.bluetooth:Server.Audio] HFP LinkQualityReport: RSSI = -42 ... TX [TX: 35.3%, ReTX: 0.0%], RX [TX: 2.9%, ReTX: 0.0%]<br>15:19:33.016 bluetoothd: [com.apple.bluetooth:Server.Audio] BeamformingReport: Packets on &#123;Ant0, Ant1, Beamforming&#125; = &#123; 45, 0, 0&#125;; Total tx packets = 45, Total retx packets = 1; ... Sync Timeout = 1; RSSI&#123;Ant0, Ant1&#125; = &#123; -40, -48&#125;<br></code></pre></td></tr></table></figure>
+
+<p>This passage is about HFP, not the A2DP configuration above. As soon as the stream started, the system enabled diversity and transmit beamforming (TxBF). This MacBook Air exposes at least Ant0 and Ant1. In this short report, 45 transmitted packets had 1 retransmission, a rate of about 2.2%, while the HFP quality report records ReTX as 0.0%. The packets went out on Ant0, the Ant1 and Beamforming counts were 0 in this window, and the RSSI values were -40 dBm and -48 dBm. The 0.0% to 2.2% here belongs to an HFP window and cannot be compared with the A2DP retransmissions above.</p>
+<p>On the third-party headset side, I saw no equivalent diversity &#x2F; TxBF switch this time. (Why won’t you let them use it, aaargh</p>
+<h3 id="6-5-Multiple-devices-without-holding-two-links-at-once"><a href="#6-5-Multiple-devices-without-holding-two-links-at-once" class="headerlink" title="6.5 Multiple devices without holding two links at once"></a>6.5 Multiple devices without holding two links at once</h3><p>When AirPods switch between Apple devices, they do not need to maintain audio links to two devices at once as standard Bluetooth Multipoint does. The link is moved over when needed. <code>Tipi</code> in the log is a capability flag, listed alongside <code>AACP</code> and <code>SmartRouting</code>. <code>MagicPairing</code> is a key protocol for pairing across devices. The two names do not refer to the same over-the-air scheduling.</p>
+<hr>
+<h2 id="Three-headsets-in-one-table"><a href="#Three-headsets-in-one-table" class="headerlink" title="Three headsets in one table"></a>Three headsets in one table</h2><p>With all three captures lined up, the two kinds of breakdown from the beginning could finally be accounted for.</p>
+<table>
+<thead>
+<tr>
+<th align="left">Item</th>
+<th align="left">Huawei FreeClip 2</th>
+<th align="left">Samsung Buds2 Pro</th>
+<th align="left">AirPods Pro 2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Identity to the system</td>
+<td align="left">Generic third-party device</td>
+<td align="left">Generic third-party device</td>
+<td align="left"><code>isAppleAudioDevice = 1</code> (VID <code>0x004C</code>)</td>
+</tr>
+<tr>
+<td align="left">Codec</td>
+<td align="left">Standard AAC</td>
+<td align="left">Standard AAC</td>
+<td align="left">Private AAC-ELD (<code>0x80ff</code>), on the 48 kHz allowlist</td>
+</tr>
+<tr>
+<td align="left">Packets</td>
+<td align="left">Short 2-EDR packets, about 60 to 118 per second</td>
+<td align="left">Short 2-EDR packets, about 50 to 136 per second</td>
+<td align="left">MTU 1023, one 966-byte packet every 30 ms, about 33 per second</td>
+</tr>
+<tr>
+<td align="left">Transmission path</td>
+<td align="left">About one A2DP quality report per second during playback</td>
+<td align="left">About one A2DP quality report per second during playback</td>
+<td align="left">Log states support for Skywalk Path</td>
+</tr>
+<tr>
+<td align="left">Scheduling with peripherals</td>
+<td align="left">No such dynamic latency logs</td>
+<td align="left">No such dynamic latency logs</td>
+<td align="left">Dynamic Latency, with <code>fKeyboardOn</code> among the monitored items</td>
+</tr>
+<tr>
+<td align="left">Radio</td>
+<td align="left">Basic mode, AFH can shrink to 22 channels</td>
+<td align="left">Basic mode, shrinks to 20 channels with several peripherals</td>
+<td align="left">Bandswitch in the A2DP configuration. Diversity and TxBF enabled when HFP starts; Beamforming count is 0 in that window</td>
+</tr>
+<tr>
+<td align="left">Single-link retransmission</td>
+<td align="left">17.5% to 32.1%, all NoSync, A2DP</td>
+<td align="left">12.2% to 34.8%, all NoSync, A2DP</td>
+<td align="left">No comparable A2DP figure this time. 1 retransmission in 45 packets in an HFP window, about 0.0% to 2.2%</td>
+</tr>
+<tr>
+<td align="left">Multiple devices</td>
+<td align="left">Cross-platform dual connection, both links up at once</td>
+<td align="left">When connected to the Mac, private switching makes it effectively a single connection</td>
+<td align="left">Links moved on demand between Apple devices. <code>Tipi</code> is a capability flag, <code>MagicPairing</code> a pairing protocol</td>
+</tr>
+</tbody></table>
+<h3 id="Why-a-single-connection-has-about-25-NoSync-yet-music-does-not-stutter"><a href="#Why-a-single-connection-has-about-25-NoSync-yet-music-does-not-stutter" class="headerlink" title="Why a single connection has about 25% NoSync, yet music does not stutter"></a>Why a single connection has about 25% NoSync, yet music does not stutter</h3><p>Third-party TWS earphones do not get the large 30 ms packets of <code>0x80ff</code>, and their logs contain none of the dynamic latency with <code>fKeyboardOn</code>. In the Mac’s statistics, their retransmission floor sits at 20% to 35%, modulation is held at 2-EDR, and hopping channels can shrink to between 20 and 35.</p>
+<p>On a single connection with <code>TxFlush pkts = 0</code>, no packets are lost to buffer overflow. The Mac can still fill in the sound through retransmission, so it remains continuous to the ear. But this state already uses the 2.4 GHz Bluetooth airtime very tightly.</p>
+<h3 id="If-the-floors-are-similar-why-is-Samsung-normally-fine-while-Huawei-collapses"><a href="#If-the-floors-are-similar-why-is-Samsung-normally-fine-while-Huawei-collapses" class="headerlink" title="If the floors are similar, why is Samsung normally fine while Huawei collapses?"></a>If the floors are similar, why is Samsung normally fine while Huawei collapses?</h3><p>The two “single connections” are not the same thing.</p>
+<p>The Buds2 Pro’s private switching does not support the Mac. When it connects to the Mac it disconnects from the phone, so it really does stay on a single connection, just within what is still listenable.</p>
+<p>The FreeClip 2 had a cross-platform dual connection enabled (it genuinely is convenient, but be careful with it if you are outside the vendor’s ecosystem and running a lot of Bluetooth). The Mac link was already tight, and the headset also had to set aside radio windows to poll the S24+. Turning off Bluetooth on the phone was not enough either: with the dual-device switch still on, the headset keeps leaving the current audio slots periodically to page the phone. That step crosses the line of what the ear can still tolerate.</p>
+<h3 id="When-mouse-and-audio-deadlocked-together-four-layers-were-stacked"><a href="#When-mouse-and-audio-deadlocked-together-four-layers-were-stacked" class="headerlink" title="When mouse and audio deadlocked together, four layers were stacked"></a>When mouse and audio deadlocked together, four layers were stacked</h3><ol>
+<li>The retransmission floor of third-party headsets on this Mac.</li>
+<li>The FreeClip 2’s dual-device connection, which really was enabled.</li>
+<li>Handoff &#x2F; AirPlay that had not been fully switched off, scanning for 30 ms every 20 seconds.</li>
+<li>The ROG Azoth X’s connection parameter request every 5.025 seconds, with no back-off after rejection.</li>
+</ol>
+<p>The MCHOSE M7 Pro, with the smallest buffer queue, dropped frames first. If the phone’s or the system’s state machine then changed while everything was running, the lag got stuck in that state and no longer recovered on its own.</p>
+<hr>
+<h2 id="What-I-finally-did"><a href="#What-I-finally-did" class="headerlink" title="What I finally did"></a>What I finally did</h2><p>No change to the bitrate, and no new hardware. To get the full-Bluetooth setup back to usable, I actually changed two settings.</p>
+<div class="note note-success">
+            <p><strong>1. Turn off macOS proximity scanning.</strong> In System Settings → General → AirDrop &amp; Handoff, turn off Handoff, AirPlay Receiver and iPhone widgets. Under sound input, fix the microphone to the MacBook Air’s built-in one, so that background software probing the microphone does not kick the headset into HFP and turn the sound into call quality.</p><p><strong>2. Turn off cross-platform dual connection when working fully over Bluetooth.</strong> In Huawei’s AI Life app, turn off “dual-device connection” for the FreeClip 2, so that it stays on a single connection just like the Buds2 Pro when connected to the Mac.</p>
+          </div>
+
+<p>When testing “headset only”, disconnect the mouse and keyboard in System Settings. Do not cut the power while they are paired, as that triggers about 6 seconds of recovery scanning at full duty cycle.</p>
+<hr>
+<h2 id="Closing"><a href="#Closing" class="headerlink" title="Closing"></a>Closing</h2><p>Sorry for blaming you, Huawei. I have filed a ticket with ASUS (really).</p>
+<hr>
+<h2 id="Open-question-and-a-call-for-help"><a href="#Open-question-and-a-call-for-help" class="headerlink" title="Open question, and a call for help"></a>Open question, and a call for help</h2><p>I still have no evidence from which to infer why the lag does not happen straight away but only after a while of use. Curious…</p>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Troubleshooting/" class="category-chain-item">Troubleshooting</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/macOS/" class="print-no-link">#macOS</a>
+      
+        <a href="/tags/Bluetooth/" class="print-no-link">#Bluetooth</a>
+      
+        <a href="/tags/Troubleshooting/" class="print-no-link">#Troubleshooting</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Debugging a Full-Bluetooth Mac Workstation</div>
+      <div>https://zihan-huang.github.io/2026/10/29/mac-bluetooth/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>October 29, 2026</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                      <a href="/2026/10/31/mac-bluetooth-pt2/" title="Debugging a Full-Bluetooth Mac Workstation (Pt.2)">
+                        <i class="iconfont icon-arrowleft"></i>
+                        <span class="hidden-mobile">Debugging a Full-Bluetooth Mac Workstation (Pt.2)</span>
+                        <span class="visible-mobile">Previous</span>
+                      </a>
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2025/12/30/MicroBit-Improvements/" title="Improving the micro:bit Distributed Environmental Monitoring System">
+                        <span class="hidden-mobile">Improving the micro:bit Distributed Environmental Monitoring System</span>
+                        <span class="visible-mobile">Next</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js" ></script>
+<script  src="/js/events.js" ></script>
+<script  src="/js/plugins.js" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>
