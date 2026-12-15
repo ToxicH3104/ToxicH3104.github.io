@@ -1,0 +1,645 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-default-color-scheme=auto>
+
+
+
+<head>
+  <meta charset="UTF-8">
+
+  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.png">
+  <link rel="icon" href="/img/favicon.png">
+  
+    <link rel="canonical" href="https://zihan-huang.github.io/2026/12/16/campus-clubs/"/>
+  
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  
+  <meta name="theme-color" content="#fff">
+  <meta name="author" content="Zihan Huang">
+  <meta name="keywords" content="">
+  
+    <meta name="description" content="A software engineering group project with Ktor, SQLite and React: clubs publish activities, teachers review them and students register. Notes on the stack, checking code against design, limits on an A">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Building a Campus Club Activity Platform">
+<meta property="og:url" content="https://zihan-huang.github.io/2026/12/16/campus-clubs/index.html">
+<meta property="og:site_name" content="Zihan Huang">
+<meta property="og:description" content="A software engineering group project with Ktor, SQLite and React: clubs publish activities, teachers review them and students register. Notes on the stack, checking code against design, limits on an A">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://zihan-huang.github.io/images/campus-clubs-assistant.png">
+<meta property="og:image" content="https://zihan-huang.github.io/images/campus-clubs-map.png">
+<meta property="article:published_time" content="2026-12-16T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-15T19:35:36.087Z">
+<meta property="article:author" content="Zihan Huang">
+<meta property="article:tag" content="Ktor">
+<meta property="article:tag" content="React">
+<meta property="article:tag" content="SQLite">
+<meta property="article:tag" content="Software Engineering">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zihan-huang.github.io/images/campus-clubs-assistant.png">
+  
+  
+  
+  <title>Building a Campus Club Activity Platform - Zihan Huang</title>
+
+  <link  rel="stylesheet" href="/lib/bootstrap/css/bootstrap.min.css?v=mxp3vaix" />
+
+
+
+  <link  rel="stylesheet" href="/lib/github-markdown/github-markdown.min.css?v=mxp3vaix" />
+
+  <link  rel="stylesheet" href="/lib/hint/hint.min.css?v=mxp3vaix" />
+
+  <link  rel="stylesheet" href="/lib/fancybox/jquery.fancybox.min.css?v=mxp3vaix" />
+
+
+
+<!-- 主题依赖的图标库，不要自行修改 -->
+<!-- Do not modify the link that theme dependent icons -->
+
+<link rel="stylesheet" href="/lib/iconfont/font_1749284_5i9bdhy70f8.css">
+
+
+
+<link rel="stylesheet" href="/lib/iconfont/font_1736178_k526ubmyhba.css?v=mxp3vaix">
+
+
+<link  rel="stylesheet" href="/css/main.css?v=mxp3vaix" />
+
+
+  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css?v=mxp3vaix" />
+  
+    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css?v=mxp3vaix" />
+  
+
+
+
+  
+<link rel="stylesheet" href="/css/custom.css?v=mxp3vaix">
+
+
+
+  <script id="fluid-configs">
+    var Fluid = window.Fluid || {};
+    Fluid.ctx = Object.assign({}, Fluid.ctx)
+    var CONFIG = {"hostname":"zihan-huang.github.io","root":"/","version":"1.9.8","typing":{"enable":false,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":false,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+
+    if (CONFIG.web_analytics.follow_dnt) {
+      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
+    }
+  </script>
+  <script  src="/js/utils.js?v=mxp3vaix" ></script>
+  <script  src="/js/color-schema.js?v=mxp3vaix" ></script>
+  
+
+
+  
+<meta name="generator" content="Hexo 8.1.1"></head>
+
+
+<body>
+  
+
+  <header>
+    
+
+<div class="header-inner" style="height: 40vh;">
+  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
+  <div class="container">
+    <a class="navbar-brand" href="/">
+      <strong>Zihan Huang</strong>
+    </a>
+
+    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+      <div class="animated-icon"><span></span><span></span><span></span></div>
+    </button>
+
+    <!-- Collapsible content -->
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav ml-auto text-center">
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/" target="_self">
+                
+                <span>Home</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/archives/" target="_self">
+                
+                <span>Archives</span>
+              </a>
+            </li>
+          
+        
+          
+          
+          
+          
+            <li class="nav-item">
+              <a class="nav-link" href="/about/" target="_self">
+                
+                <span>About</span>
+              </a>
+            </li>
+          
+        
+        
+          <li class="nav-item" id="lang-btn"><a class="nav-link" href="/zh/2026/12/16/campus-clubs/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+          <li class="nav-item" id="search-btn">
+            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
+              <i class="iconfont icon-search"></i>
+            </a>
+          </li>
+          
+        
+        
+          <li class="nav-item" id="color-toggle-btn">
+            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
+              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</nav>
+
+  
+
+<div id="banner" class="banner" false
+     style="background: url('/img/default.png') no-repeat center center; background-size: cover;">
+  <div class="full-bg-img">
+    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
+      <div class="banner-text text-center fade-in-up">
+        <div class="h2">
+          
+            <span id="subtitle">Building a Campus Club Activity Platform</span>
+          
+        </div>
+
+        
+          
+  <div class="mt-3">
+    
+    
+      <span class="post-meta">
+        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
+        <time datetime="2026-12-16 16:00" pubdate>
+          December 16, 2026 pm
+        </time>
+      </span>
+    
+  </div>
+
+  <div class="mt-1">
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-chart"></i>
+        
+          745 words
+        
+      </span>
+    
+
+    
+      <span class="post-meta mr-2">
+        <i class="iconfont icon-clock-fill"></i>
+        
+        
+        
+          4 mins
+        
+      </span>
+    
+
+    
+    
+  </div>
+
+
+        
+      </div>
+
+      
+    </div>
+  </div>
+</div>
+
+</div>
+
+  </header>
+
+  <main>
+    
+      
+
+<div class="container-fluid nopadding-x">
+  <div class="row nomargin-x">
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+
+    </div>
+
+    <div class="col-lg-8 nopadding-x-md">
+      <div class="container nopadding-x-md" id="board-ctn">
+        <div id="board">
+          <article class="post-content mx-auto">
+            <h1 id="seo-header">Building a Campus Club Activity Platform</h1>
+            
+            
+              <div class="markdown-body">
+                
+
+  <p class="translation-note">Translated from Chinese by Claude. <a href="/zh/2026/12/16/campus-clubs/" hreflang="zh-CN">Read the original (中文原文)</a></p>
+
+                <h2 id="Abstract"><a href="#Abstract" class="headerlink" title="Abstract"></a>Abstract</h2><p>This was our group project for COMP2850 Software Engineering in third year. Four of us built a platform for student clubs: clubs publish activities, teachers review them, students register by scanning a QR code, and administrators manage clubs and accounts. The backend is Ktor and SQLite, the frontend is React and TypeScript, and the code is on <a target="_blank" rel="noopener" href="https://github.com/ToxicH3104/Year3_Software_Engineer_Project">GitHub</a>.</p>
+<p>I designed the backend and the AI assistant, and my teammates implemented them. I also worked on the UML and backlog, the frontend redesign, the Chinese and English interface, calendar export, the PWA, the load test and CI, and later added the campus map and the administrator workspace.</p>
+<h2 id="Part-1-Why-we-left-the-original-plan"><a href="#Part-1-Why-we-left-the-original-plan" class="headerlink" title="Part 1: Why we left the original plan"></a>Part 1: Why we left the original plan</h2><p>The first plan was server-rendered pages (Pebble) with data in CSV files. In week 9 we replaced both.</p>
+<ul>
+<li><strong>CSV became SQLite.</strong> “Two students cannot both take the last place” needs transactions and a unique constraint, which are hard to get by rewriting a file.</li>
+<li><strong>Pebble became React with a JSON API.</strong> Students mostly use phones, and places left and registration states keep changing, so a single-page app suits it better.</li>
+</ul>
+<h2 id="Part-2-How-registration-avoids-overselling"><a href="#Part-2-How-registration-avoids-overselling" class="headerlink" title="Part 2: How registration avoids overselling"></a>Part 2: How registration avoids overselling</h2><p>Registering means checking whether a place is left, then inserting a record. If two requests both see “1 left”, the activity could be oversold. So each request gets one transaction, which takes the write lock at the very start:</p>
+<figure class="highlight kotlin"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs kotlin">stmt.execute(<span class="hljs-string">&quot;PRAGMA busy_timeout=10000&quot;</span>)<br>stmt.execute(<span class="hljs-string">&quot;BEGIN IMMEDIATE&quot;</span>)<br></code></pre></td></tr></table></figure>
+
+<p>I wrote a load test in which 10,000 students register at once for an activity with 500 places:</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs text">LoadTest: 10000 requests in 5.0 s (1993 req/s), status counts &#123;200=500, 409=9500&#125;<br></code></pre></td></tr></table></figure>
+
+<p>Exactly 500 succeeded, the rest were told it was full, and there were no 5xx errors. However, the test runs inside Ktor’s test host, so requests never cross a real network, and the login sessions are created beforehand. It shows that we <strong>do not oversell</strong>. It does not show that a live server could handle 2,000 requests per second.</p>
+<h2 id="Part-3-When-the-design-and-the-code-disagree"><a href="#Part-3-When-the-design-and-the-code-disagree" class="headerlink" title="Part 3: When the design and the code disagree"></a>Part 3: When the design and the code disagree</h2><p>While writing the wiki, I compared my design document with my teammates’ code point by point and found <strong>13 mismatches</strong>. The worst was a review rule that had been implemented backwards. In the design, content changes need review, while time and venue changes take effect at once. In the first version of the code, time and venue changes needed review, and content could not be changed at all.</p>
+<p>All of these have since been fixed. What I took from it is that when the designer and the programmer are different people, a UML diagram is not enough. The rules need to be in a table that can be checked row by row.</p>
+<h2 id="Part-4-An-AI-assistant-that-cannot-act-alone"><a href="#Part-4-An-AI-assistant-that-cannot-act-alone" class="headerlink" title="Part 4: An AI assistant that cannot act alone"></a>Part 4: An AI assistant that cannot act alone</h2><p><img src="/images/campus-clubs-assistant.png" srcset="/img/loading.gif" lazyload alt="Campus Assistant for students, finding activities that do not clash with classes"></p>
+<p>Students can import a timetable and have the assistant find activities that do not clash with their classes. My main worry when designing it was the model doing something it should not, so I set several limits:</p>
+<ol>
+<li><strong>The model only makes a plan.</strong> It chooses from a predefined list of intents, and backend code does the reading and writing.</li>
+<li><strong>The server checks permissions.</strong> The model saying “approve” achieves nothing unless the signed-in account really is a teacher.</li>
+<li><strong>A person confirms important actions</strong>, and high-risk ones need a stronger confirmation.</li>
+<li><strong>Some actions can be undone.</strong></li>
+</ol>
+<p>Teachers also get an AI risk pre-review. It is only advice, and the teacher decides whether to approve.</p>
+<h2 id="Part-5-A-map-that-went-through-several-versions"><a href="#Part-5-A-map-that-went-through-several-versions" class="headerlink" title="Part 5: A map that went through several versions"></a>Part 5: A map that went through several versions</h2><p><img src="/images/campus-clubs-map.png" srcset="/img/loading.gif" lazyload alt="The first version of the campus map; the numbers are upcoming activities"></p>
+<p>I wanted to replace the carousel at the top of the activity page with something like the map in an open-world game. I first had Claude draw a fictional campus from nothing, which was ugly, so I dropped it. I then had it trace the master plan of our Xipu campus into an SVG, which is the version above. Finally, a teammate replaced the background with a realistic aerial view, the one in the previous section’s screenshot.</p>
+<h2 id="Part-6-What-is-still-missing"><a href="#Part-6-What-is-still-missing" class="headerlink" title="Part 6: What is still missing"></a>Part 6: What is still missing</h2><ul>
+<li>Students type in their own university ID; there is no link to the university’s single sign-on.</li>
+<li>Notifications are in-app only.</li>
+<li>SQLite allows one write transaction at a time, so anything much larger should move to PostgreSQL.</li>
+</ul>
+<h2 id="Part-7-What-I-learnt"><a href="#Part-7-What-I-learnt" class="headerlink" title="Part 7: What I learnt"></a>Part 7: What I learnt</h2><ul>
+<li>Show that concurrent code is correct with a test, and say what the test does not cover.</li>
+<li>When adding a language model, decide first what it must <strong>not</strong> be able to do.</li>
+<li>When four people work on one project, something I finished may be replaced the next day. (The map, for example.)</li>
+</ul>
+
+                
+              </div>
+            
+            <hr/>
+            <div>
+              <div class="post-metas my-3">
+  
+    <div class="post-meta mr-3 d-flex align-items-center">
+      <i class="iconfont icon-category"></i>
+      
+
+<span class="category-chains">
+  
+  
+    
+      <span class="category-chain">
+        
+  <a href="/categories/Course-Projects/" class="category-chain-item">Course Projects</a>
+  
+  
+
+      </span>
+    
+  
+</span>
+
+    </div>
+  
+  
+    <div class="post-meta">
+      <i class="iconfont icon-tags"></i>
+      
+        <a href="/tags/Ktor/" class="print-no-link">#Ktor</a>
+      
+        <a href="/tags/React/" class="print-no-link">#React</a>
+      
+        <a href="/tags/SQLite/" class="print-no-link">#SQLite</a>
+      
+        <a href="/tags/Software-Engineering/" class="print-no-link">#Software Engineering</a>
+      
+    </div>
+  
+</div>
+
+
+              
+  
+
+  <div class="license-box my-3">
+    <div class="license-title">
+      <div>Building a Campus Club Activity Platform</div>
+      <div>https://zihan-huang.github.io/2026/12/16/campus-clubs/</div>
+    </div>
+    <div class="license-meta">
+      
+      
+        <div class="license-meta-item license-meta-date">
+          <div>Posted on</div>
+          <div>December 16, 2026</div>
+        </div>
+      
+      
+      
+        <div class="license-meta-item">
+          <div>Licensed under</div>
+          <div>
+            
+              
+              
+                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
+                  <span class="hint--top hint--rounded" aria-label="BY - Attribution">
+                    <i class="iconfont icon-cc-by"></i>
+                  </span>
+                </a>
+              
+            
+          </div>
+        </div>
+      
+    </div>
+    <div class="license-icon iconfont"></div>
+  </div>
+
+
+
+              
+                <div class="post-prevnext my-3">
+                  <article class="post-prev col-6">
+                    
+                    
+                  </article>
+                  <article class="post-next col-6">
+                    
+                    
+                      <a href="/2026/10/31/mac-bluetooth-pt2/" title="Debugging a Full-Bluetooth Mac Workstation (Pt.2)">
+                        <span class="hidden-mobile">Debugging a Full-Bluetooth Mac Workstation (Pt.2)</span>
+                        <span class="visible-mobile">Next</span>
+                        <i class="iconfont icon-arrowright"></i>
+                      </a>
+                    
+                  </article>
+                </div>
+              
+            </div>
+
+            
+          </article>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-col d-none d-lg-block col-lg-2">
+      
+  <aside class="sidebar" style="margin-left: -1rem">
+    <div id="toc">
+  <p class="toc-header">
+    <i class="iconfont icon-list"></i>
+    <span>Table of Contents</span>
+  </p>
+  <div class="toc-body" id="toc-body"></div>
+</div>
+
+
+
+  </aside>
+
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+  
+
+
+
+
+
+
+
+    
+
+    
+      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
+        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
+      </a>
+    
+
+    
+      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
+     aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header text-center">
+        <h4 class="modal-title w-100 font-weight-bold">Search</h4>
+        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body mx-3">
+        <div class="md-form mb-5">
+          <input type="text" id="local-search-input" class="form-control validate">
+          <label data-error="x" data-success="v" for="local-search-input">Keyword</label>
+        </div>
+        <div class="list-group" id="local-search-result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+    
+
+    
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+  
+    <div class="footer-content">
+      Copyright © 2026 Zihan Huang | Powered by <a href="https://hexo.io" target="_blank" rel="nofollow noopener">Hexo</a> & <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener">Fluid</a>
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+
+  <!-- Scripts -->
+  
+
+<script  src="/lib/jquery/jquery.min.js?v=mxp3vaix" ></script>
+<script  src="/lib/bootstrap/js/bootstrap.min.js?v=mxp3vaix" ></script>
+<script  src="/js/events.js?v=mxp3vaix" ></script>
+<script  src="/js/plugins.js?v=mxp3vaix" ></script>
+
+
+
+
+
+  
+    <script  src="/js/img-lazyload.js?v=mxp3vaix" ></script>
+  
+
+
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/tocbot/tocbot.min.js', function() {
+    var toc = jQuery('#toc');
+    if (toc.length === 0 || !window.tocbot) { return; }
+    var boardCtn = jQuery('#board-ctn');
+    var boardTop = boardCtn.offset().top;
+
+    window.tocbot.init(Object.assign({
+      tocSelector     : '#toc-body',
+      contentSelector : '.markdown-body',
+      linkClass       : 'tocbot-link',
+      activeLinkClass : 'tocbot-active-link',
+      listClass       : 'tocbot-list',
+      isCollapsedClass: 'tocbot-is-collapsed',
+      collapsibleClass: 'tocbot-is-collapsible',
+      scrollSmooth    : true,
+      includeTitleTags: true,
+      headingsOffset  : -boardTop,
+    }, CONFIG.toc));
+    if (toc.find('.toc-list-item').length > 0) {
+      toc.css('visibility', 'visible');
+    }
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('tocbot' in window) {
+        tocbot.refresh();
+        var toc = jQuery('#toc');
+        if (toc.length === 0 || !tocbot) {
+          return;
+        }
+        if (toc.find('.toc-list-item').length > 0) {
+          toc.css('visibility', 'visible');
+        }
+      }
+    });
+  });
+</script>
+
+
+  <script src=/lib/clipboard/clipboard.min.js></script>
+
+  <script>Fluid.plugins.codeWidget();</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/anchor/anchor.min.js', function() {
+    window.anchors.options = {
+      placement: CONFIG.anchorjs.placement,
+      visible  : CONFIG.anchorjs.visible
+    };
+    if (CONFIG.anchorjs.icon) {
+      window.anchors.options.icon = CONFIG.anchorjs.icon;
+    }
+    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+    var res = [];
+    for (var item of el) {
+      res.push('.markdown-body > ' + item.trim());
+    }
+    if (CONFIG.anchorjs.placement === 'left') {
+      window.anchors.options.class = 'anchorjs-link-left';
+    }
+    window.anchors.add(res.join(', '));
+
+    Fluid.events.registerRefreshCallback(function() {
+      if ('anchors' in window) {
+        anchors.removeAll();
+        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
+        var res = [];
+        for (var item of el) {
+          res.push('.markdown-body > ' + item.trim());
+        }
+        if (CONFIG.anchorjs.placement === 'left') {
+          anchors.options.class = 'anchorjs-link-left';
+        }
+        anchors.add(res.join(', '));
+      }
+    });
+  });
+</script>
+
+
+  
+<script>
+  Fluid.utils.createScript('/lib/fancybox/jquery.fancybox.min.js', function() {
+    Fluid.plugins.fancyBox();
+  });
+</script>
+
+
+  <script>Fluid.plugins.imageCaption();</script>
+
+  <script  src="/js/local-search.js?v=mxp3vaix" ></script>
+
+
+
+
+
+<!-- 主题的启动项，将它保持在最底部 -->
+<!-- the boot of the theme, keep it at the bottom -->
+<script  src="/js/boot.js?v=mxp3vaix" ></script>
+
+
+  
+
+  <noscript>
+    <div class="noscript-warning">Blog works best with JavaScript enabled</div>
+  </noscript>
+</body>
+</html>
